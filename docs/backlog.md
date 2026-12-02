@@ -605,7 +605,7 @@ RM Shop es una plataforma web que centraliza el catálogo de la marca de ropa RM
 
 #### **Feature 6.1: Consulta de pedidos**
 
-**HU-29** \[SIN-IA\]
+**HU-29** \[SIN-IA\] \[BACKEND LISTO\]
 
 * Actor(es): Cliente registrado  
 * Descripción: Como Cliente registrado, quiero ver la lista de mis pedidos, para consultar mis compras.  
@@ -624,7 +624,7 @@ RM Shop es una plataforma web que centraliza el catálogo de la marca de ropa RM
 * Dependencias: HU-21  
 * Pre-chequeo DoR: \[1\] Calidad: Sí \| \[2\] Criterios: Sí (con \[SUPUESTO\]) \| \[3\] Dependencias: Sí \| \[4-6\] Se evalúan en Etapa 3
 
-**HU-30** \[SIN-IA\]
+**HU-30** \[SIN-IA\] \[BACKEND LISTO\]
 
 * Actor(es): Cliente registrado  
 * Descripción: Como Cliente registrado, quiero ver el estado actual de mi pedido (Pendiente de Pago, Pago aprobado, Pago rechazado, En preparación, Enviado, Entregado, Cancelado), para saber en qué etapa se encuentra.  
@@ -643,7 +643,7 @@ RM Shop es una plataforma web que centraliza el catálogo de la marca de ropa RM
 * Dependencias: HU-29  
 * Pre-chequeo DoR: \[1\] Calidad: Sí \| \[2\] Criterios: Sí \| \[3\] Dependencias: Sí \| \[4-6\] Se evalúan en Etapa 3
 
-**HU-31** \[SIN-IA\]
+**HU-31** \[SIN-IA\] \[BACKEND LISTO\]
 
 * Actor(es): Cliente registrado  
 * Descripción: Como Cliente registrado, quiero ver el historial completo de cambios de estado de mi pedido, para conocer todo su progreso.  
@@ -664,7 +664,7 @@ RM Shop es una plataforma web que centraliza el catálogo de la marca de ropa RM
 
 #### **Feature 6.2: Cancelación previa al pago**
 
-**HU-32** \[SIN-IA\]
+**HU-32** \[SIN-IA\] \[BACKEND LISTO\]
 
 * Actor(es): Cliente registrado  
 * Descripción: Como Cliente registrado, quiero cancelar mi pedido mediante un botón antes de pagarlo, para desistir de la compra sin costo.  
