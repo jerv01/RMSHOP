@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import { formatCOP } from "@/shared/lib/formatCOP";
 import { QueryFeedback } from "@/shared/ui/Feedback";
-import { useCustomerOrders } from "./api";
+import { formatOrderError, useCustomerOrders } from "./api";
 
 /** Listado de pedidos del cliente con estado visible en texto (HU-21, HU-24, HU-29, HU-30). */
 export function OrdersListPage() {
@@ -19,9 +19,10 @@ export function OrdersListPage() {
         </Link>
       </header>
 
-      <QueryFeedback pending={isPending} error={error} retry={refetch} />
+      <QueryFeedback pending={isPending} error={formatOrderError(error)} retry={refetch} />
 
       {orders &&
+        !error &&
         (orders.length === 0 ? (
           <div className="rounded-[2px] border border-border p-8 text-center space-y-4">
             <p>Aún no tienes pedidos</p>
