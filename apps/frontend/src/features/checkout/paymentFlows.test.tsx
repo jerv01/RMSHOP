@@ -125,6 +125,7 @@ function buildOrder(overrides: Partial<OrderDetail> = {}): OrderDetail {
   return {
     order_number: "RM-000001",
     status: "pending_payment",
+    can_cancel: true,
     status_label: "Pendiente de Pago",
     subtotal: "100000",
     shipping_cost: "5000",
@@ -150,6 +151,9 @@ function buildOrder(overrides: Partial<OrderDetail> = {}): OrderDetail {
     ],
     status_history: [
       {
+        id: 1,
+        from_status_label: "",
+        is_automatic: true,
         from_status: "",
         to_status: "pending_payment",
         to_status_label: "Pendiente de Pago",
@@ -175,6 +179,7 @@ let payResponse: (
   body: Record<string, unknown>,
   init?: RequestInit,
 ) => Response | Promise<Response>;
+let latestPaymentOrder: OrderDetail | null;
 let syncResponse: () => Response | Promise<Response>;
 let ordersListResponse: () => Response | Promise<Response>;
 let pseBanksResponse: () => Response | Promise<Response>;
@@ -222,6 +227,7 @@ beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
 
+  latestPaymentOrder = null;
   cartResponse = () => json(activeCart);
   checkoutResponse = () => json(buildOrder(), 201);
   pseBanksResponse = () =>
@@ -237,6 +243,9 @@ beforeEach(() => {
           status_label: "Pago aprobado",
           status_history: [
             {
+              id: 2,
+              from_status_label: "",
+              is_automatic: true,
               from_status: "",
               to_status: "pending_payment",
               to_status_label: "Pendiente de Pago",
@@ -244,6 +253,9 @@ beforeEach(() => {
               created_at: "2026-11-18T18:00:00Z",
             },
             {
+              id: 3,
+              from_status_label: "",
+              is_automatic: true,
               from_status: "pending_payment",
               to_status: "payment_approved",
               to_status_label: "Pago aprobado",
@@ -287,8 +299,19 @@ beforeEach(() => {
     if (path === "/api/v1/checkout" && method === "POST")
       return checkoutResponse(JSON.parse(init?.body as string));
     if (path === "/api/v1/payments/pse-banks" && method === "GET") return pseBanksResponse();
-    if (path === "/api/v1/orders/RM-000001/payments" && method === "POST")
-      return payResponse(JSON.parse(init?.body as string), init);
+    if (path === "/api/v1/orders/RM-000001/payments" && method === "POST") {
+      const response = await payResponse(JSON.parse(init?.body as string), init);
+      if (response.ok) latestPaymentOrder = (await response.clone().json()).order;
+      return response;
+    }
+    if (path === "/api/v1/orders/RM-000001" && method === "GET") {
+      return json(latestPaymentOrder ?? (await (await syncResponse()).json()).order);
+    }
+    if (path === "/api/v1/orders/RM-000001/history" && method === "GET") {
+      return json(
+        (latestPaymentOrder ?? (await (await syncResponse()).json()).order).status_history,
+      );
+    }
     if (path === "/api/v1/orders/RM-000001/payments/sync" && method === "POST")
       return syncResponse();
     if (path === "/api/v1/orders" && method === "GET") return ordersListResponse();
@@ -431,12 +454,20 @@ describe("HU-19, HU-20, HU-21, HU-22, HU-23 y HU-24: Flujos de pago y resultado 
           status_label: "Pago aprobado",
           status_history: [
             {
+              id: 4,
+              from_status_label: "",
+              is_automatic: true,
+              from_status: "",
               to_status: "pending_payment",
               to_status_label: "Pendiente de Pago",
               note: "Pedido creado al iniciar el pago.",
               created_at: "2026-11-18T18:00:00Z",
             },
             {
+              id: 5,
+              from_status_label: "",
+              is_automatic: true,
+              from_status: "",
               to_status: "payment_approved",
               to_status_label: "Pago aprobado",
               note: "MercadoPago: processed/accredited",
@@ -476,7 +507,7 @@ describe("HU-19, HU-20, HU-21, HU-22, HU-23 y HU-24: Flujos de pago y resultado 
     ).not.toBeInTheDocument();
 
     // Al regresar del banco y pulsar "Actualizar estado", sincroniza y pasa a "Pago aprobado"
-    await userEvent.click(screen.getByRole("button", { name: "Actualizar estado" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Actualizar estado" }));
     expect(await screen.findByText("¡Pago aprobado! Tu compra fue exitosa.")).toBeInTheDocument();
     expect(screen.getByText("Estado: Pago aprobado")).toBeInTheDocument();
   });
@@ -536,18 +567,30 @@ describe("HU-19, HU-20, HU-21, HU-22, HU-23 y HU-24: Flujos de pago y resultado 
           status_label: "Cancelado",
           status_history: [
             {
+              id: 6,
+              from_status_label: "",
+              is_automatic: true,
+              from_status: "",
               to_status: "pending_payment",
               to_status_label: "Pendiente de Pago",
               note: "Pedido creado al iniciar el pago.",
               created_at: "2026-11-18T18:00:00Z",
             },
             {
+              id: 7,
+              from_status_label: "",
+              is_automatic: true,
+              from_status: "",
               to_status: "payment_rejected",
               to_status_label: "Pago rechazado",
               note: "MercadoPago: failed/cc_rejected_insufficient_amount",
               created_at: "2026-11-18T18:01:00Z",
             },
             {
+              id: 8,
+              from_status_label: "",
+              is_automatic: true,
+              from_status: "",
               to_status: "cancelled",
               to_status_label: "Cancelado",
               note: "Cancelado por pago rechazado.",
@@ -591,12 +634,20 @@ describe("HU-19, HU-20, HU-21, HU-22, HU-23 y HU-24: Flujos de pago y resultado 
           status_label: "Cancelado",
           status_history: [
             {
+              id: 9,
+              from_status_label: "",
+              is_automatic: true,
+              from_status: "",
               to_status: "pending_payment",
               to_status_label: "Pendiente de Pago",
               note: "Pedido creado al iniciar el pago.",
               created_at: "2026-11-18T18:00:00Z",
             },
             {
+              id: 10,
+              from_status_label: "",
+              is_automatic: true,
+              from_status: "",
               to_status: "cancelled",
               to_status_label: "Cancelado",
               note: "Cancelado: sin respuesta del pago en 30 minutos.",
@@ -631,7 +682,7 @@ describe("HU-19, HU-20, HU-21, HU-22, HU-23 y HU-24: Flujos de pago y resultado 
     ).toBeInTheDocument();
 
     // Navega a "Mis pedidos" y comprueba que el estado en texto figura como "Cancelado"
-    await userEvent.click(screen.getByRole("link", { name: "Mis pedidos" }));
+    await userEvent.click(screen.getAllByRole("link", { name: "Mis pedidos" })[0]);
     const ordersList = await screen.findByRole("list", { name: "Lista de mis pedidos" });
     expect(within(ordersList).getByText("RM-000001")).toBeInTheDocument();
     expect(within(ordersList).getByText("Cancelado")).toBeInTheDocument();

@@ -3,6 +3,7 @@ from decimal import Decimal
 
 from django.db import transaction
 from django.utils import timezone
+from rest_framework import status
 
 from apps.cart.models import Cart, CartItem
 from apps.cart.services import convert_cart_to_sale
@@ -32,6 +33,20 @@ ALLOWED_TRANSITIONS: dict[str, set[str]] = {
 
 # Estados desde los que se puede cancelar devolviendo el stock retenido.
 _CANCELLABLE_STATUSES = {OrderStatus.PENDING_PAYMENT, OrderStatus.PAYMENT_REJECTED}
+
+# Estados posteriores a la aprobación del pago; el cliente ya no puede cancelar desde la web.
+_POST_PAYMENT_STATUSES = {
+    OrderStatus.PAYMENT_APPROVED,
+    OrderStatus.IN_PREPARATION,
+    OrderStatus.SHIPPED,
+    OrderStatus.DELIVERED,
+}
+
+
+class OrderNotCancellable(ApiError):
+    status_code = status.HTTP_409_CONFLICT
+    default_code = "order_not_cancellable"
+    default_detail = "Este pedido ya no se puede cancelar."
 
 
 def lock_order(order: Order) -> Order:
@@ -168,7 +183,7 @@ def cancel_order(*, order: Order, changed_by: User | None = None, note: str = ""
 
     Reglas de negocio (HU-20 AC-2, base para HU-23/HU-24):
     - Solo desde «Pendiente de Pago» o «Pago rechazado»; si el pedido ya está cancelado no hace
-      nada (idempotente), y desde otros estados lanza ApiError(order_not_cancellable).
+      nada (idempotente), y desde otros estados lanza OrderNotCancellable(order_not_cancellable).
     - La transición se hace con el pedido bloqueado, así dos cancelaciones simultáneas no
       devuelven el stock dos veces.
     """
@@ -176,10 +191,7 @@ def cancel_order(*, order: Order, changed_by: User | None = None, note: str = ""
     if order.status == OrderStatus.CANCELLED:
         return order
     if order.status not in _CANCELLABLE_STATUSES:
-        raise ApiError(
-            detail=f"El pedido {order.order_number} ya no se puede cancelar.",
-            code="order_not_cancellable",
-        )
+        raise OrderNotCancellable(detail=f"El pedido {order.order_number} ya no se puede cancelar.")
 
     order = change_order_status(
         order=order, to_status=OrderStatus.CANCELLED, changed_by=changed_by, note=note
@@ -192,6 +204,32 @@ def cancel_order(*, order: Order, changed_by: User | None = None, note: str = ""
             reason=f"Devolución pedido {order.order_number}",
         )
     return order
+
+
+@transaction.atomic
+def cancel_customer_order(*, user: User, order_number: str, note: str = "") -> Order:
+    """Cancela un pedido del cliente autenticado antes del pago (HU-32)."""
+    order = (
+        Order.objects.select_for_update(of=("self",))
+        .filter(user=user, order_number=order_number)
+        .first()
+    )
+    if order is None:
+        raise Order.DoesNotExist(f"El pedido {order_number} no existe.")
+    if order.status == OrderStatus.CANCELLED:
+        return order
+    if order.status != OrderStatus.PENDING_PAYMENT:
+        if order.status in _POST_PAYMENT_STATUSES:
+            raise OrderNotCancellable(
+                detail=(
+                    f"El pedido {order.order_number} ya tiene el pago aprobado y no puede "
+                    "cancelarse desde la web. Contáctanos por WhatsApp para asistencia postventa."
+                )
+            )
+        raise OrderNotCancellable(detail=f"El pedido {order.order_number} ya no se puede cancelar.")
+
+    effective_note = (note or "").strip() or "Cancelado por el cliente antes del pago."
+    return cancel_order(order=order, changed_by=user, note=effective_note)
 
 
 @transaction.atomic
