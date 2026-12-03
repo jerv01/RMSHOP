@@ -12,14 +12,6 @@ import type {
   StartPaymentInput,
 } from "./types";
 
-/** Genera una clave única por intento de pago para enviarla en X-Idempotency-Key. */
-export function createIdempotencyKey(): string {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return crypto.randomUUID();
-  }
-  return `idemp-${Date.now()}-${Math.random().toString(16).slice(2, 10)}`;
-}
-
 /** Traduce cualquier código de error de checkout/pagos a un mensaje claro en español (HU-60). */
 export function formatPaymentErrorMessage(error: unknown): string {
   if (error instanceof ApiError) {
@@ -144,18 +136,10 @@ export function useStartOrderPayment() {
   const api = useApi();
   const client = useQueryClient();
   return useMutation({
-    mutationFn: ({
-      orderNumber,
-      payload,
-      idempotencyKey = createIdempotencyKey(),
-    }: {
-      orderNumber: string;
-      payload: StartPaymentInput;
-      idempotencyKey?: string;
-    }) =>
+    // La clave de idempotencia la genera el backend por intento (Payment.idempotency_key).
+    mutationFn: ({ orderNumber, payload }: { orderNumber: string; payload: StartPaymentInput }) =>
       api<PaymentResult>(`/orders/${encodeURIComponent(orderNumber)}/payments`, {
         method: "POST",
-        headers: { "X-Idempotency-Key": idempotencyKey },
         json: payload,
       }),
     onSuccess: (result) => {

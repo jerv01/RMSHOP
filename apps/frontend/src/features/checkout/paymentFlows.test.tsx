@@ -300,7 +300,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("HU-19, HU-20, HU-21, HU-22, HU-23 y HU-24: Flujos de pago y resultado del pedido", () => {
-  it("AC-HU-19-1 y HU-22: inicializa el Card Payment Brick con es-CO, paga con token de tarjeta débito enviando X-Idempotency-Key y muestra Pago aprobado sin opción de cancelar", async () => {
+  it("AC-HU-19-1 y HU-22: inicializa el Card Payment Brick con es-CO, paga con token de tarjeta débito y muestra Pago aprobado sin opción de cancelar", async () => {
     mountApp("/checkout");
 
     // Verifica que el resumen sume prenda ($ 100.000) + envío Cali ($ 5.000) = $ 105.000
@@ -318,12 +318,10 @@ describe("HU-19, HU-20, HU-21, HU-22, HU-23 y HU-24: Flujos de pago y resultado 
     expect(screen.getByText(/no pueden cancelarse desde la tienda web/i)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /cancelar/i })).not.toBeInTheDocument();
 
-    // Verifica que solo viaja el token del Brick, el X-Idempotency-Key y ningún dato sensible
+    // Verifica que solo viaja el token del Brick y ningún dato sensible
     const paymentCall = callsTo("/orders/RM-000001/payments", "POST")[0];
     expect(paymentCall).toBeDefined();
     const sentPayload = JSON.parse(paymentCall[1].body as string);
-    const sentHeaders = new Headers(paymentCall[1].headers);
-    expect(sentHeaders.get("X-Idempotency-Key")).toBeTruthy();
     expect(sentPayload).toEqual({
       method: "debit_card",
       token: "a".repeat(32),
@@ -527,11 +525,6 @@ describe("HU-19, HU-20, HU-21, HU-22, HU-23 y HU-24: Flujos de pago y resultado 
 
     const paymentCalls = callsTo("/orders/RM-000001/payments", "POST");
     expect(paymentCalls).toHaveLength(2);
-    const key1 = new Headers(paymentCalls[0][1].headers).get("X-Idempotency-Key");
-    const key2 = new Headers(paymentCalls[1][1].headers).get("X-Idempotency-Key");
-    expect(key1).toBeTruthy();
-    expect(key2).toBeTruthy();
-    expect(key1).not.toBe(key2);
     expect(callsTo("/checkout", "POST")).toHaveLength(1);
   });
 
