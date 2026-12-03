@@ -24,9 +24,12 @@ export interface OrderItem {
 }
 
 export interface OrderStatusHistoryEntry {
-  from_status?: string;
-  to_status?: string;
+  id: number;
+  from_status: string;
+  from_status_label: string;
+  to_status: string;
   to_status_label: string;
+  is_automatic: boolean;
   note: string;
   created_at: string;
 }
@@ -35,6 +38,7 @@ export interface OrderDetail {
   order_number: string;
   status: OrderStatusCode;
   status_label: string;
+  can_cancel: boolean;
   subtotal: string;
   shipping_cost: string;
   total: string;
@@ -42,10 +46,10 @@ export interface OrderDetail {
   address_line: string;
   recipient_name: string;
   phone: string;
-  payment_expires_at?: string;
-  created_at?: string;
-  updated_at?: string;
-  items?: OrderItem[];
+  payment_expires_at: string;
+  created_at: string;
+  updated_at: string;
+  items: OrderItem[];
   status_history: OrderStatusHistoryEntry[];
 }
 

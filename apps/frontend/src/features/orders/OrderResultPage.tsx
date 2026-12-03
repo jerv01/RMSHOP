@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useAuth } from "@clerk/react";
+import { AlertDialog } from "radix-ui";
 import { Link, useParams } from "react-router";
 import { PaymentMethodForm } from "@/features/checkout/PaymentMethodForm";
 import { ESTIMATED_DELIVERY_RANGE } from "@/features/checkout/shippingZones";
@@ -7,6 +9,10 @@ import { formatCOP } from "@/shared/lib/formatCOP";
 import { QueryFeedback } from "@/shared/ui/Feedback";
 import {
   formatPaymentErrorMessage,
+  formatOrderError,
+  useCustomerOrder,
+  useOrderHistory,
+  useCancelOrder,
   getCancellationReason,
   sanitizeHistoryNote,
   useStartOrderPayment,
@@ -27,22 +33,71 @@ function formatMethodLabel(method?: string): string {
   return "Pago en línea";
 }
 
-/** Detalle y resultado del pedido (HU-19 a HU-24): sincroniza estado con MercadoPago y permite reintentar si sigue pendiente sin pago activo. */
+/** Seguimiento por GET; la sincronización de pagos se activa al consultar sus opciones. */
 export function OrderResultPage() {
   const { numero = "" } = useParams();
-  const { data, isPending, isFetching, error, refetch } = useSyncOrderPayment(numero);
+  const { userId } = useAuth();
+  return <CustomerOrderResult key={`${userId}:${numero}`} numero={numero} />;
+}
+
+function CustomerOrderResult({ numero }: { numero: string }) {
+  const detail = useCustomerOrder(numero);
+  const { data: orderData, isPending, isFetching, error } = detail;
+  const [consultPayment, setConsultPayment] = useState(false);
+  const sync = useSyncOrderPayment(
+    numero,
+    consultPayment && orderData?.status === "pending_payment" && !isFetching,
+  );
+  const history = useOrderHistory(numero, Boolean(orderData));
+  const cancel = useCancelOrder(numero);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [cancelSuccess, setCancelSuccess] = useState(false);
+  const cancelLock = useRef(false);
+  const refreshButton = useRef<HTMLButtonElement>(null);
+  const busy = isFetching || sync.isFetching || cancel.isPending;
+
+  async function refetch() {
+    const result = await detail.refetch();
+    if (
+      result.data?.status === "pending_payment" &&
+      !result.error &&
+      (consultPayment || sync.data?.payment)
+    ) {
+      await sync.refetch();
+    }
+  }
+
+  async function confirmCancel() {
+    if (cancelLock.current) return;
+    cancelLock.current = true;
+    setCancelSuccess(false);
+    try {
+      await cancel.mutateAsync();
+      setCancelSuccess(true);
+    } catch {
+      // La mutación conserva el error y vuelve a consultar ante un conflicto.
+    } finally {
+      setConfirmOpen(false);
+      cancelLock.current = false;
+    }
+  }
   const startPayment = useStartOrderPayment();
   const [paymentError, setPaymentError] = useState<string | null>(null);
   const [conflictRedirectUrl, setConflictRedirectUrl] = useState<string | null>(null);
 
-  const order = data?.order;
-  const payment = data?.payment ?? null;
+  const order = !error ? orderData : undefined;
+  const payment = sync.data?.payment ?? null;
   const hasActivePayment = Boolean(payment?.status && ACTIVE_PAYMENT_STATUSES.has(payment.status));
   const cancellationReason =
-    order?.status === "cancelled" ? getCancellationReason(order, payment) : null;
+    order?.status === "cancelled"
+      ? getCancellationReason(
+          { ...order, status_history: history.data ?? order.status_history },
+          payment,
+        )
+      : null;
 
   async function handleRetryPayment(payload: StartPaymentInput) {
-    if (!order || startPayment.isPending) return;
+    if (!order || startPayment.isPending || cancel.isPending) return;
     setPaymentError(null);
     setConflictRedirectUrl(null);
     try {
@@ -76,7 +131,20 @@ export function OrderResultPage() {
         </div>
       </header>
 
-      <QueryFeedback pending={isPending} error={error} retry={refetch} />
+      <QueryFeedback pending={isPending} error={formatOrderError(error)} retry={refetch} />
+      {cancelSuccess && (
+        <p role="status" className="notice notice-success">
+          Pedido cancelado correctamente.
+        </p>
+      )}
+      {cancel.error && (
+        <p role="alert" className="notice notice-error">
+          {formatOrderError(cancel.error)?.message}
+        </p>
+      )}
+      {sync.error && (
+        <QueryFeedback pending={false} error={formatOrderError(sync.error)} retry={sync.refetch} />
+      )}
 
       {order && (
         <div className="space-y-6">
@@ -94,12 +162,65 @@ export function OrderResultPage() {
             <button
               type="button"
               className="btn-secondary"
-              disabled={isFetching || startPayment.isPending}
+              ref={refreshButton}
+              disabled={busy || startPayment.isPending}
               onClick={() => void refetch()}
             >
-              {isFetching ? "Actualizando…" : "Actualizar estado"}
+              {busy ? "Actualizando…" : "Actualizar estado"}
             </button>
           </div>
+
+          {order.can_cancel === true && order.status === "pending_payment" && (
+            <AlertDialog.Root
+              open={confirmOpen}
+              onOpenChange={(open) => {
+                if (!cancel.isPending) setConfirmOpen(open);
+              }}
+            >
+              <AlertDialog.Trigger asChild>
+                <button
+                  className="btn-secondary"
+                  disabled={busy || startPayment.isPending}
+                  onClick={() => cancel.reset()}
+                >
+                  Cancelar pedido
+                </button>
+              </AlertDialog.Trigger>
+              <AlertDialog.Portal>
+                <AlertDialog.Overlay className="fixed inset-0 z-40 bg-foreground/50" />
+                <AlertDialog.Content
+                  onCloseAutoFocus={(event) => {
+                    event.preventDefault();
+                    refreshButton.current?.focus();
+                  }}
+                  className="fixed left-1/2 top-1/2 z-50 w-[90vw] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-[2px] border border-border-strong bg-background p-6 shadow-(--shadow-soft)"
+                >
+                  <AlertDialog.Title className="text-lg font-bold">
+                    ¿Cancelar este pedido?
+                  </AlertDialog.Title>
+                  <AlertDialog.Description className="mt-2 text-sm text-muted">
+                    ¿Seguro que deseas cancelar este pedido? Si confirmas, el pedido se cancelará y
+                    los productos volverán a estar disponibles
+                  </AlertDialog.Description>
+                  <div className="mt-4 flex flex-wrap justify-end gap-3">
+                    <AlertDialog.Cancel className="btn-secondary" disabled={cancel.isPending}>
+                      Volver
+                    </AlertDialog.Cancel>
+                    <AlertDialog.Action
+                      className="btn-primary"
+                      disabled={cancel.isPending}
+                      onClick={(event) => {
+                        event.preventDefault();
+                        void confirmCancel();
+                      }}
+                    >
+                      {cancel.isPending ? "Cancelando…" : "Confirmar cancelación"}
+                    </AlertDialog.Action>
+                  </div>
+                </AlertDialog.Content>
+              </AlertDialog.Portal>
+            </AlertDialog.Root>
+          )}
 
           {/* HU-22: Pago aprobado */}
           {order.status === "payment_approved" && (
@@ -119,7 +240,9 @@ export function OrderResultPage() {
           {/* HU-23 y HU-24: Pedido cancelado (por rechazo o por vencimiento de 30 minutos) */}
           {order.status === "cancelled" && (
             <div role="alert" className="notice notice-error space-y-3">
-              {cancellationReason === "rejected" ? (
+              {cancellationReason === "voluntary" ? (
+                <p>Cancelaste este pedido. Los productos volvieron a estar disponibles.</p>
+              ) : cancellationReason === "rejected" ? (
                 <p>
                   Tu pago fue rechazado y el pedido se canceló automáticamente. Las unidades
                   reservadas fueron liberadas y no se realizó ningún cobro. Puedes iniciar una{" "}
@@ -140,7 +263,7 @@ export function OrderResultPage() {
                 </p>
               ) : (
                 <p>
-                  Tu pago fue rechazado o venció y el pedido se canceló. Puedes hacer una{" "}
+                  Este pedido fue cancelado. Puedes hacer una{" "}
                   <Link to="/" className="font-semibold underline">
                     nueva compra
                   </Link>
@@ -213,7 +336,16 @@ export function OrderResultPage() {
                 </div>
               )}
 
-              {!hasActivePayment && (
+              {!sync.data && !consultPayment && (
+                <button
+                  className="btn-secondary"
+                  disabled={busy}
+                  onClick={() => setConsultPayment(true)}
+                >
+                  Consultar pago y opciones de pago
+                </button>
+              )}
+              {sync.data && !sync.error && !hasActivePayment && (
                 <div className="panel space-y-4">
                   <div className="border-b border-border pb-3">
                     <h2 className="text-lg font-bold">
@@ -229,7 +361,7 @@ export function OrderResultPage() {
                     totalAmount={Number(order.total)}
                     defaultHolderName={order.recipient_name}
                     defaultPhone={order.phone}
-                    busy={startPayment.isPending}
+                    busy={startPayment.isPending || cancel.isPending}
                     onSubmit={handleRetryPayment}
                   />
                 </div>
@@ -298,22 +430,41 @@ export function OrderResultPage() {
               <h2 className="border-b border-border pb-2 text-lg font-bold">
                 Historial de estados
               </h2>
+              <button
+                className="btn-secondary"
+                disabled={history.isFetching || busy}
+                onClick={() => void history.refetch()}
+              >
+                {history.isFetching ? "Actualizando historial…" : "Actualizar historial"}
+              </button>
+              <QueryFeedback
+                pending={history.isPending}
+                error={formatOrderError(history.error)}
+                retry={history.refetch}
+              />
               <ol aria-label="Historial del pedido" className="space-y-2 text-sm">
-                {order.status_history.map((h) => {
-                  const cleanNote = sanitizeHistoryNote(h.note);
-                  return (
-                    <li
-                      key={h.created_at + h.to_status_label}
-                      className="rounded-[2px] border border-border bg-surface-alt p-3"
-                    >
-                      <p className="font-semibold">{h.to_status_label}</p>
-                      <p className="text-xs text-muted">
-                        {new Date(h.created_at).toLocaleString("es-CO")}
-                        {cleanNote && ` — ${cleanNote}`}
-                      </p>
-                    </li>
-                  );
-                })}
+                {!history.error &&
+                  (history.data ?? order.status_history).map((h) => {
+                    const cleanNote = sanitizeHistoryNote(h.note);
+                    return (
+                      <li
+                        key={h.id}
+                        className="rounded-[2px] border border-border bg-surface-alt p-3"
+                      >
+                        <p className="font-semibold">{h.to_status_label}</p>
+                        {h.from_status && (
+                          <p className="text-xs text-muted">Anterior: {h.from_status_label}</p>
+                        )}
+                        <p className="text-xs text-muted">
+                          {h.is_automatic ? "Cambio automático" : "Cambio manual"}
+                        </p>
+                        <p className="text-xs text-muted">
+                          {new Date(h.created_at).toLocaleString("es-CO")}
+                          {cleanNote && ` — ${cleanNote}`}
+                        </p>
+                      </li>
+                    );
+                  })}
               </ol>
             </div>
           </div>

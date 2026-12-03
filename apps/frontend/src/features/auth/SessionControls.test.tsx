@@ -35,6 +35,7 @@ describe("SessionControls", () => {
     session = { isLoaded: true, isSignedIn: true };
     setup();
 
+    expect(screen.getByRole("link", { name: "Mis pedidos" })).toHaveAttribute("href", "/pedidos");
     await userEvent.click(screen.getByRole("button", { name: "Cerrar sesión" }));
 
     expect(signOut).toHaveBeenCalledOnce();
