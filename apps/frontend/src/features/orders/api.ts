@@ -145,6 +145,7 @@ export function useStartOrderPayment() {
   const client = useQueryClient();
   const { userId } = useAuth();
   return useMutation({
+    onMutate: () => userId,
     // La clave de idempotencia la genera el backend por intento (Payment.idempotency_key).
     mutationFn: ({ orderNumber, payload }: { orderNumber: string; payload: StartPaymentInput }) =>
       api<PaymentResult>(`/orders/${encodeURIComponent(orderNumber)}/payments`, {
