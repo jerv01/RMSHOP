@@ -1,14 +1,19 @@
 from datetime import datetime, timedelta
 from decimal import Decimal
+from typing import Any
 from zoneinfo import ZoneInfo
 
 import pytest
+from django.core.exceptions import ValidationError
 from django.utils import timezone
 from freezegun import freeze_time
 
-from apps.orders.models import Order, OrderStatus, OrderStatusHistory
+from apps.catalog.models import Category, Product, ProductVariant
+from apps.orders.models import Order, OrderItem, OrderStatus, OrderStatusHistory
 from apps.orders.selectors import (
+    get_admin_order_by_number,
     get_customer_order_by_number,
+    list_admin_orders,
     list_customer_orders,
     list_order_status_history,
 )
@@ -450,3 +455,205 @@ class TestListOrderStatusHistorySelector:
                 )
             )
             assert len(entries) == 2
+
+
+@pytest.mark.django_db
+class TestListAdminOrdersSelector:
+    """Pruebas unitarias del selector list_admin_orders (HU-39)."""
+
+    def test_lists_all_orders_from_multiple_customers_ordered_by_newest_first(self):
+        user_a = User.objects.create(
+            clerk_user_id="user_hu39_sel_a",
+            email="a@rmshop.co",
+            first_name="Ana",
+            last_name="Pérez",
+        )
+        user_b = User.objects.create(
+            clerk_user_id="user_hu39_sel_b",
+            email="b@rmshop.co",
+            first_name="Bruno",
+            last_name="Díaz",
+        )
+
+        older = _make_order(
+            user=user_a,
+            order_number="RM-3901",
+            status=OrderStatus.PENDING_PAYMENT,
+        )
+        newer = _make_order(
+            user=user_b,
+            order_number="RM-3902",
+            status=OrderStatus.SHIPPED,
+        )
+        base_time = timezone.now()
+        Order.objects.filter(pk=older.pk).update(created_at=base_time - timedelta(hours=2))
+        Order.objects.filter(pk=newer.pk).update(created_at=base_time - timedelta(hours=1))
+
+        result = list(list_admin_orders())
+
+        assert [order.order_number for order in result] == ["RM-3902", "RM-3901"]
+
+    def test_filters_orders_by_valid_status_and_strips_whitespace(self):
+        user = User.objects.create(
+            clerk_user_id="user_hu39_sel_filter",
+            email="filter@rmshop.co",
+        )
+        _make_order(
+            user=user,
+            order_number="RM-3903",
+            status=OrderStatus.PENDING_PAYMENT,
+        )
+        shipped = _make_order(
+            user=user,
+            order_number="RM-3904",
+            status=OrderStatus.SHIPPED,
+        )
+
+        result = list(list_admin_orders(status_filter="  shipped  "))
+
+        assert [order.id for order in result] == [shipped.id]
+
+    def test_raises_validation_error_on_invalid_status_filter(self):
+        with pytest.raises(ValidationError) as exc_info:
+            list_admin_orders(status_filter="unknown_status")
+
+        assert exc_info.value.message_dict == {"status": ["Estado de pedido no válido."]}
+
+    def test_preloads_user_with_select_related_in_single_query(
+        self,
+        django_assert_num_queries,
+    ):
+        for idx in range(3):
+            user = User.objects.create(
+                clerk_user_id=f"user_hu39_sel_q_{idx}",
+                email=f"q{idx}@rmshop.co",
+                first_name=f"Nombre{idx}",
+            )
+            _make_order(
+                user=user,
+                order_number=f"RM-391{idx}",
+            )
+
+        with django_assert_num_queries(1):
+            orders = list(list_admin_orders())
+            emails = [order.user.email for order in orders]
+
+        assert len(emails) == 3
+
+    def test_requires_keyword_only_arguments(self):
+        with pytest.raises(TypeError):
+            list_admin_orders("shipped")  # type: ignore[misc]
+
+
+@pytest.mark.django_db
+class TestGetAdminOrderSelector:
+    def test_returns_order_from_any_customer_with_prefetched_relations(
+        self,
+        django_assert_num_queries: Any,
+    ) -> None:
+        customer = User.objects.create(
+            clerk_user_id="user_hu40_sel_cust",
+            email="hu40.selector@example.com",
+            first_name="Laura",
+            last_name="Gómez",
+        )
+        admin = User.objects.create(
+            clerk_user_id="user_hu40_sel_admin",
+            email="admin.hu40@example.com",
+            first_name="Admin",
+            last_name="RM",
+        )
+        category = Category.objects.create(name="Camisetas HU40", slug="camisetas-hu40-sel")
+        product = Product.objects.create(
+            category=category,
+            name="Camiseta Oversize RM",
+            slug="camiseta-oversize-rm-hu40-sel",
+            description="Algodón peruano",
+            price=Decimal("85000.00"),
+            material="Algodón",
+        )
+        variant_m = ProductVariant.objects.create(
+            product=product,
+            color="Negro",
+            size="M",
+            stock_quantity=10,
+        )
+        variant_l = ProductVariant.objects.create(
+            product=product,
+            color="Negro",
+            size="L",
+            stock_quantity=8,
+        )
+
+        order = Order.objects.create(
+            user=customer,
+            order_number="RM-HU40-SEL-0001",
+            status=OrderStatus.IN_PREPARATION,
+            subtotal=Decimal("255000.00"),
+            shipping_cost=Decimal("12000.00"),
+            total=Decimal("267000.00"),
+            municipality="Medellín",
+            address_line="Calle 10 # 43A-30 Apto 502",
+            recipient_name="Laura Gómez",
+            phone="3001234567",
+            payment_expires_at=timezone.now() + timedelta(minutes=15),
+        )
+        item_first = OrderItem.objects.create(
+            order=order,
+            variant=variant_m,
+            product_name=product.name,
+            color=variant_m.color,
+            size=variant_m.size,
+            unit_price=Decimal("85000.00"),
+            quantity=2,
+            subtotal=Decimal("170000.00"),
+        )
+        item_second = OrderItem.objects.create(
+            order=order,
+            variant=variant_l,
+            product_name=product.name,
+            color=variant_l.color,
+            size=variant_l.size,
+            unit_price=Decimal("85000.00"),
+            quantity=1,
+            subtotal=Decimal("85000.00"),
+        )
+
+        h1 = OrderStatusHistory.objects.create(
+            order=order,
+            from_status="",
+            to_status=OrderStatus.PENDING_PAYMENT,
+            changed_by=customer,
+            note="Pedido creado",
+        )
+        h2 = OrderStatusHistory.objects.create(
+            order=order,
+            from_status=OrderStatus.PENDING_PAYMENT,
+            to_status=OrderStatus.PAYMENT_APPROVED,
+            changed_by=None,
+            note="Pago aprobado automáticamente por pasarela",
+        )
+        h3 = OrderStatusHistory.objects.create(
+            order=order,
+            from_status=OrderStatus.PAYMENT_APPROVED,
+            to_status=OrderStatus.IN_PREPARATION,
+            changed_by=admin,
+            note="En preparación por equipo de operaciones",
+        )
+
+        with django_assert_num_queries(3):
+            fetched = get_admin_order_by_number(order_number=order.order_number)
+
+        with django_assert_num_queries(0):
+            customer_email = fetched.user.email
+            fetched_items = list(fetched.items.all())
+            fetched_history = list(fetched.status_history.all())
+
+        assert fetched.id == order.id
+        assert customer_email == "hu40.selector@example.com"
+        assert [item.id for item in fetched_items] == [item_first.id, item_second.id]
+        assert [entry.id for entry in fetched_history] == [h1.id, h2.id, h3.id]
+
+    def test_raises_does_not_exist_when_order_number_not_found(self) -> None:
+        with pytest.raises(Order.DoesNotExist):
+            get_admin_order_by_number(order_number="RM-INEXISTENTE-9999")

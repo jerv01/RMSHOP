@@ -2,6 +2,7 @@ from datetime import timedelta
 from decimal import Decimal
 
 from django.db import transaction
+from django.dispatch import Signal
 from django.utils import timezone
 from rest_framework import status
 
@@ -42,6 +43,16 @@ _POST_PAYMENT_STATUSES = {
     OrderStatus.DELIVERED,
 }
 
+# Estados que el administrador puede asignar manualmente (HU-41).
+MANUAL_ADMIN_STATUSES = (
+    OrderStatus.IN_PREPARATION,
+    OrderStatus.SHIPPED,
+    OrderStatus.DELIVERED,
+)
+
+# Señal desacoplada emitida tras confirmar la transacción de cambio de estado (HU-41 / HU-48).
+order_status_changed = Signal()
+
 
 class OrderNotCancellable(ApiError):
     status_code = status.HTTP_409_CONFLICT
@@ -52,6 +63,20 @@ class OrderNotCancellable(ApiError):
 def lock_order(order: Order) -> Order:
     """Vuelve a leer el pedido con bloqueo de fila; debe llamarse dentro de una transacción."""
     return Order.objects.select_for_update(of=("self",)).get(pk=order.pk)
+
+
+def _queue_status_email(*, order: Order, from_status: str, to_status: str) -> None:
+    """Registra el correo del cambio en la misma transacción (HU-46 a HU-49).
+
+    Se envía al confirmar; si el cambio se revierte, el registro también. Un cambio genera a lo
+    sumo un correo.
+    """
+    # Importación diferida: notifications depende de los modelos de pedidos.
+    from apps.notifications.services import order_event_for, queue_order_email
+
+    event = order_event_for(from_status=from_status, to_status=to_status)
+    if event:
+        queue_order_email(order=order, event=event)
 
 
 @transaction.atomic
@@ -89,6 +114,18 @@ def change_order_status(
         to_status=to_status,
         changed_by=changed_by,
         note=note[:255],
+    )
+    _queue_status_email(order=order, from_status=from_status, to_status=to_status)
+    transaction.on_commit(
+        lambda order=order, from_status=from_status, to_status=to_status, changed_by=changed_by: (
+            order_status_changed.send_robust(
+                sender=Order,
+                order=order,
+                from_status=from_status,
+                to_status=to_status,
+                changed_by=changed_by,
+            )
+        )
     )
     return order
 
@@ -172,6 +209,7 @@ def create_order_from_cart(
         changed_by=user,
         note="Pedido creado al iniciar el pago.",
     )
+    _queue_status_email(order=order, from_status="", to_status=OrderStatus.PENDING_PAYMENT)
 
     convert_cart_to_sale(cart=cart, order_reference=order.order_number)
     return order
@@ -258,3 +296,28 @@ def reject_order_payment(*, order: Order, note: str = "") -> Order:
     if order.status == OrderStatus.PAYMENT_REJECTED:
         order = cancel_order(order=order, note="Cancelado por pago rechazado.")
     return order
+
+
+@transaction.atomic
+def update_admin_order_status(
+    *,
+    order_number: str,
+    admin_user: User,
+    to_status: str,
+    note: str = "",
+) -> Order:
+    """Actualiza manualmente el estado de un pedido desde el panel administrativo (HU-41)."""
+    if to_status not in MANUAL_ADMIN_STATUSES:
+        raise ApiError(
+            detail=(
+                "Solo puedes actualizar manualmente a «En preparación», «Enviado» o «Entregado»."
+            ),
+            code="invalid_manual_status",
+        )
+    order = Order.objects.select_for_update(of=("self",)).get(order_number=order_number)
+    return change_order_status(
+        order=order,
+        to_status=to_status,
+        changed_by=admin_user,
+        note=(note or "").strip(),
+    )

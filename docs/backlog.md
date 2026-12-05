@@ -811,7 +811,7 @@ RM Shop es una plataforma web que centraliza el catálogo de la marca de ropa RM
 
 #### **Feature 8.1: Consulta de pedidos**
 
-**HU-39** \[SIN-IA\]
+**HU-39** \[SIN-IA\] \[BACKEND LISTO\]
 
 * Actor(es): Administrador  
 * Descripción: Como Administrador, quiero ver la lista de todos los pedidos con su estado actual, para organizar y dar seguimiento a las ventas.  
@@ -830,7 +830,7 @@ RM Shop es una plataforma web que centraliza el catálogo de la marca de ropa RM
 * Dependencias: HU-11, HU-21  
 * Pre-chequeo DoR: \[1\] Calidad: Sí \| \[2\] Criterios: Sí (con \[SUPUESTO\]) \| \[3\] Dependencias: Sí \| \[4-6\] Se evalúan en Etapa 3
 
-**HU-40** \[SIN-IA\]
+**HU-40** \[SIN-IA\] \[BACKEND LISTO\]
 
 * Actor(es): Administrador  
 * Descripción: Como Administrador, quiero consultar el detalle de un pedido (productos, dirección y estado), para prepararlo y despacharlo.  
@@ -851,7 +851,7 @@ RM Shop es una plataforma web que centraliza el catálogo de la marca de ropa RM
 
 #### **Feature 8.2: Actualización de estados**
 
-**HU-41** \[SIN-IA\]
+**HU-41** \[SIN-IA\] \[BACKEND LISTO\]
 
 * Actor(es): Administrador  
 * Descripción: Como Administrador, quiero actualizar el estado de un pedido a "En preparación", "Enviado" o "Entregado", para informar al cliente del avance de su compra.  
@@ -870,7 +870,7 @@ RM Shop es una plataforma web que centraliza el catálogo de la marca de ropa RM
 * Dependencias: HU-40, HU-22  
 * Pre-chequeo DoR: \[1\] Calidad: Sí \| \[2\] Criterios: Sí (con \[SUPUESTO\]) \| \[3\] Dependencias: Sí \| \[4-6\] Se evalúan en Etapa 3
 
-**HU-42** \[SIN-IA\]
+**HU-42** \[SIN-IA\] \[BACKEND LISTO\]
 
 * Actor(es): Administrador (beneficiario); sistema (ejecutor)  
 * Descripción: Como Administrador, quiero que los estados se actualicen automáticamente por eventos del sistema (pago aprobado, pago rechazado, cancelación), para no registrar manualmente esos cambios.  
