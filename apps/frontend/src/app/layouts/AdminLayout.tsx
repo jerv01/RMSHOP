@@ -1,6 +1,7 @@
 import { useAuth, useUser } from "@clerk/react";
 import { Link, NavLink, Outlet } from "react-router";
 import { ProductSessionProvider } from "@/features/admin/products/ProductSession";
+import { OrderSessionProvider } from "@/features/admin/orders/api";
 import { SessionControls } from "@/features/auth/SessionControls";
 import { BrandLogo } from "@/shared/ui/BrandLogo";
 
@@ -12,7 +13,7 @@ const links = [
 ];
 
 export function AdminLayout() {
-  const { userId } = useAuth();
+  const { userId, sessionId } = useAuth();
   const { user } = useUser();
   const isAdmin = user?.publicMetadata.role === "admin";
 
@@ -63,7 +64,9 @@ export function AdminLayout() {
           </div>
         </header>
         <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
-          <Outlet />
+          <OrderSessionProvider>
+            <Outlet key={`${userId}:${sessionId}:${isAdmin}`} />
+          </OrderSessionProvider>
         </main>
       </div>
     </ProductSessionProvider>

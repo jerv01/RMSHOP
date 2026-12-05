@@ -6,19 +6,12 @@ import type {
   CheckoutInput,
   OrderDetail,
   OrderSummary,
+  OrderStatusHistoryEntry,
   PaymentInfo,
   PaymentResult,
   PseBank,
   StartPaymentInput,
 } from "./types";
-
-/** Genera una clave única por intento de pago para enviarla en X-Idempotency-Key. */
-export function createIdempotencyKey(): string {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return crypto.randomUUID();
-  }
-  return `idemp-${Date.now()}-${Math.random().toString(16).slice(2, 10)}`;
-}
 
 /** Traduce cualquier código de error de checkout/pagos a un mensaje claro en español (HU-60). */
 export function formatPaymentErrorMessage(error: unknown): string {
@@ -87,8 +80,15 @@ export function sanitizeHistoryNote(note: string): string {
 export function getCancellationReason(
   order: OrderDetail,
   payment: PaymentInfo | null,
-): "rejected" | "timeout" | "other" {
+): "voluntary" | "rejected" | "timeout" | "other" {
   const history = order.status_history ?? [];
+  const cancellation = [...history].reverse().find((entry) => entry.to_status === "cancelled");
+  if (
+    cancellation &&
+    !cancellation.is_automatic &&
+    /cancelado por el cliente/i.test(cancellation.note)
+  )
+    return "voluntary";
   const hasRejectedStep = history.some(
     (entry) =>
       entry.to_status === "payment_rejected" ||
@@ -104,9 +104,6 @@ export function getCancellationReason(
       entry.note.toLowerCase().includes("sin respuesta"),
   );
   if (hasTimeoutNote) {
-    return "timeout";
-  }
-  if (order.payment_expires_at && new Date(order.payment_expires_at).getTime() <= Date.now()) {
     return "timeout";
   }
   return "other";
@@ -125,11 +122,14 @@ export function usePseBanks(enabled = true) {
 export function useCreateCheckoutOrder() {
   const api = useApi();
   const client = useQueryClient();
+  const { userId } = useAuth();
   return useMutation({
+    onMutate: () => userId,
     mutationFn: (input: CheckoutInput) =>
       api<OrderDetail>("/checkout", { method: "POST", json: input }),
-    onSuccess: (order) => {
-      client.setQueryData<PaymentResult>(["order-payment", order.order_number], {
+    onSuccess: (order, _input, ownerId) => {
+      cacheOrder(client, ownerId, order);
+      client.setQueryData<PaymentResult>(orderKeys.payment(ownerId, order.order_number), {
         order,
         payment: null,
       });
@@ -143,39 +143,82 @@ export function useCreateCheckoutOrder() {
 export function useStartOrderPayment() {
   const api = useApi();
   const client = useQueryClient();
+  const { userId } = useAuth();
   return useMutation({
-    mutationFn: ({
-      orderNumber,
-      payload,
-      idempotencyKey = createIdempotencyKey(),
-    }: {
-      orderNumber: string;
-      payload: StartPaymentInput;
-      idempotencyKey?: string;
-    }) =>
+    onMutate: () => userId,
+    // La clave de idempotencia la genera el backend por intento (Payment.idempotency_key).
+    mutationFn: ({ orderNumber, payload }: { orderNumber: string; payload: StartPaymentInput }) =>
       api<PaymentResult>(`/orders/${encodeURIComponent(orderNumber)}/payments`, {
         method: "POST",
-        headers: { "X-Idempotency-Key": idempotencyKey },
         json: payload,
       }),
-    onSuccess: (result) => {
-      client.setQueryData<PaymentResult>(["order-payment", result.order.order_number], result);
+    onSuccess: (result, _input, ownerId) => {
+      cacheOrder(client, ownerId, result.order);
+      client.setQueryData<PaymentResult>(
+        orderKeys.payment(ownerId, result.order.order_number),
+        result,
+      );
       void client.invalidateQueries({ queryKey: ["orders"] });
       void client.invalidateQueries({ queryKey: ["catalog"] });
     },
   });
 }
 
-export function useSyncOrderPayment(orderNumber: string) {
+// Todas las respuestas privadas quedan aisladas por la identidad de Clerk.
+export const orderKeys = {
+  list: (userId: string | null | undefined) => ["orders", userId] as const,
+  detail: (userId: string | null | undefined, number: string) => ["order", userId, number] as const,
+  history: (userId: string | null | undefined, number: string) =>
+    ["order-history", userId, number] as const,
+  payment: (userId: string | null | undefined, number: string) =>
+    ["order-payment", userId, number] as const,
+};
+
+function cacheOrder(
+  client: ReturnType<typeof useQueryClient>,
+  userId: string | null | undefined,
+  order: OrderDetail,
+) {
+  client.setQueryData(orderKeys.detail(userId, order.order_number), order);
+  client.setQueryData(orderKeys.history(userId, order.order_number), order.status_history);
+  void client.invalidateQueries({ queryKey: orderKeys.list(userId) });
+}
+
+export function formatOrderError(error: unknown): Error | null {
+  if (!error) return null;
+  if (error instanceof ApiError) {
+    if (error.status === 401)
+      return new Error("Tu sesión no es válida. Ingresa nuevamente para consultar tus pedidos.");
+    if (error.status === 404)
+      return new Error("No encontramos este pedido o no tienes acceso a él.");
+    if (error.status === 409)
+      return new Error(
+        "Este pedido ya no se puede cancelar. Estamos consultando su estado actual.",
+      );
+  }
+  return error instanceof Error
+    ? error
+    : new Error("No se pudo completar la operación. Intenta de nuevo.");
+}
+
+export function useSyncOrderPayment(orderNumber: string, enabled = false) {
   const api = useApi();
+  const client = useQueryClient();
+  const { isLoaded, isSignedIn, userId } = useAuth();
   return useQuery({
-    queryKey: ["order-payment", orderNumber],
-    queryFn: () =>
-      api<PaymentResult>(`/orders/${encodeURIComponent(orderNumber)}/payments/sync`, {
-        method: "POST",
-      }),
-    enabled: Boolean(orderNumber),
+    queryKey: orderKeys.payment(userId, orderNumber),
+    queryFn: async ({ signal }) => {
+      const result = await api<PaymentResult>(
+        `/orders/${encodeURIComponent(orderNumber)}/payments/sync`,
+        { method: "POST", signal },
+      );
+      signal.throwIfAborted();
+      cacheOrder(client, userId, result.order);
+      return result;
+    },
+    enabled: enabled && isLoaded && Boolean(isSignedIn && userId && orderNumber),
     staleTime: 2_000,
+    gcTime: 0,
   });
 }
 
@@ -183,8 +226,90 @@ export function useCustomerOrders() {
   const api = useApi();
   const { isLoaded, isSignedIn, userId } = useAuth();
   return useQuery({
-    queryKey: ["orders", userId],
-    queryFn: () => api<OrderSummary[]>("/orders"),
-    enabled: isLoaded && Boolean(isSignedIn),
+    queryKey: orderKeys.list(userId),
+    queryFn: ({ signal }) => api<OrderSummary[]>("/orders", { signal, cache: "no-store" }),
+    enabled: isLoaded && Boolean(isSignedIn && userId),
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
+    refetchInterval: 3_000,
+    refetchIntervalInBackground: false,
+  });
+}
+
+export function useCustomerOrder(orderNumber: string) {
+  const api = useApi();
+  const client = useQueryClient();
+  const { isLoaded, isSignedIn, userId } = useAuth();
+  return useQuery({
+    queryKey: orderKeys.detail(userId, orderNumber),
+    queryFn: async ({ signal }) => {
+      const order = await api<OrderDetail>(`/orders/${encodeURIComponent(orderNumber)}`, {
+        signal,
+        cache: "no-store",
+      });
+      signal.throwIfAborted();
+      client.setQueryData(orderKeys.history(userId, orderNumber), order.status_history);
+      void client.invalidateQueries({ queryKey: orderKeys.list(userId) });
+      return order;
+    },
+    enabled: isLoaded && Boolean(isSignedIn && userId && orderNumber),
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
+    refetchInterval: 3_000,
+    refetchIntervalInBackground: false,
+  });
+}
+
+/** El detalle precarga el historial. Solo su actualización independiente necesita otro GET. */
+export function useOrderHistory(orderNumber: string, enabled: boolean) {
+  const api = useApi();
+  const { isLoaded, isSignedIn, userId } = useAuth();
+  return useQuery({
+    queryKey: orderKeys.history(userId, orderNumber),
+    queryFn: ({ signal }) =>
+      api<OrderStatusHistoryEntry[]>(`/orders/${encodeURIComponent(orderNumber)}/history`, {
+        signal,
+        cache: "no-store",
+      }),
+    enabled: enabled && isLoaded && Boolean(isSignedIn && userId),
+    staleTime: Infinity,
+    gcTime: 0,
+  });
+}
+
+export function useCancelOrder(orderNumber: string) {
+  const api = useApi();
+  const client = useQueryClient();
+  const { userId } = useAuth();
+  return useMutation({
+    mutationFn: () =>
+      api<OrderDetail>(`/orders/${encodeURIComponent(orderNumber)}/cancel`, {
+        method: "POST",
+        json: { confirmed: true },
+      }),
+    onMutate: async () => {
+      // Una consulta iniciada antes de cancelar no debe sobrescribir la respuesta confirmada.
+      await client.cancelQueries({ queryKey: orderKeys.detail(userId, orderNumber) });
+      await client.cancelQueries({ queryKey: orderKeys.history(userId, orderNumber) });
+      await client.cancelQueries({ queryKey: orderKeys.payment(userId, orderNumber) });
+      return userId;
+    },
+    onSuccess: (order, _input, ownerId) => {
+      cacheOrder(client, ownerId, order);
+      client.removeQueries({ queryKey: orderKeys.payment(ownerId, orderNumber) });
+      void client.invalidateQueries({ queryKey: ["catalog"] });
+      void client.invalidateQueries({ queryKey: ["cart"] });
+    },
+    onError: async (error, _input, ownerId) => {
+      if (error instanceof ApiError && [401, 404, 409].includes(error.status)) {
+        // El servidor prevalece ante conflictos o pérdida del acceso al pedido.
+        await client.invalidateQueries({ queryKey: orderKeys.detail(ownerId, orderNumber) });
+        void client.invalidateQueries({ queryKey: orderKeys.list(ownerId) });
+      }
+    },
   });
 }

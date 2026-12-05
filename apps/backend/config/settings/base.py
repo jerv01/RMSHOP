@@ -53,6 +53,7 @@ INSTALLED_APPS = [
     "apps.shipping",
     "apps.orders",
     "apps.payments",
+    "apps.chatbot",
 ]
 
 AUTH_USER_MODEL = "users.User"
@@ -183,3 +184,13 @@ EMAIL_HOST = env("EMAIL_HOST", "localhost")
 EMAIL_PORT = int(env("EMAIL_PORT", "25"))
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", "RM Shop <no-reply@rmshop.local>")
 RESEND_API_KEY = env("RESEND_API_KEY", "")
+
+# Chatbot con Gemini (HU-50 a HU-52). Si falta la clave, solo falla el chatbot (503).
+GEMINI_API_KEY = env("GEMINI_API_KEY", "")
+GEMINI_MODEL = env("GEMINI_MODEL", "gemini-2.5-flash")
+# Tiempo máximo de toda la respuesta, incluidas las rondas de herramientas (NFR HU-52).
+GEMINI_TIMEOUT_SECONDS = float(env("GEMINI_TIMEOUT_SECONDS", "30"))
+# Límite de uso por cliente y por día local (HU-51, P-13); se reinicia a medianoche.
+CHATBOT_DAILY_LIMIT = int(env("CHATBOT_DAILY_LIMIT", "20"))
+CHATBOT_MAX_MESSAGE_CHARS = 500
+CHATBOT_MAX_HISTORY = 10

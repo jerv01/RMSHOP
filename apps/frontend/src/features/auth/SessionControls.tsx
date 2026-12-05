@@ -28,12 +28,17 @@ export function SessionControls() {
   }
 
   return (
-    <button
-      type="button"
-      onClick={() => void signOut()}
-      className="inline-flex min-h-11 items-center justify-center rounded-[2px] border border-border-strong bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-surface-alt"
-    >
-      Cerrar sesión
-    </button>
+    <nav aria-label="Cuenta del cliente" className="flex flex-wrap items-center gap-2">
+      <Link to="/pedidos" className="btn-secondary">
+        Mis pedidos
+      </Link>
+      <button
+        type="button"
+        onClick={() => void signOut()}
+        className="inline-flex min-h-11 items-center justify-center rounded-[2px] border border-border-strong bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-surface-alt"
+      >
+        Cerrar sesión
+      </button>
+    </nav>
   );
 }
