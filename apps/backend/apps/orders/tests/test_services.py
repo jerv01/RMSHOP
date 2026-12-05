@@ -14,8 +14,11 @@ from apps.orders.services import (
     cancel_order,
     change_order_status,
     create_order_from_cart,
+    order_status_changed,
     reject_order_payment,
+    update_admin_order_status,
 )
+from apps.users.models import User
 
 pytestmark = pytest.mark.django_db
 
@@ -151,3 +154,198 @@ def test_reject_records_both_states_and_restocks_once(customer, variant, cart_wi
         OrderStatus.CANCELLED,
     ]
     assert variant.stock_quantity == 5
+
+
+def test_update_admin_order_status_full_progression_records_admin_audit(customer, cart_with_item):
+    admin = User.objects.create(
+        clerk_user_id="user_hu41_service_admin",
+        email="admin.service.hu41@example.com",
+        first_name="Admin",
+        last_name="RM",
+    )
+    order = _create(customer)
+    change_order_status(
+        order=order,
+        to_status=OrderStatus.PAYMENT_APPROVED,
+        note="Pago aprobado por Wompi",
+    )
+
+    in_prep = update_admin_order_status(
+        order_number=order.order_number,
+        admin_user=admin,
+        to_status=OrderStatus.IN_PREPARATION,
+        note=" Alistando prendas ",
+    )
+    assert in_prep.status == OrderStatus.IN_PREPARATION
+
+    shipped = update_admin_order_status(
+        order_number=order.order_number,
+        admin_user=admin,
+        to_status=OrderStatus.SHIPPED,
+        note="Guía SERVI-12345",
+    )
+    assert shipped.status == OrderStatus.SHIPPED
+
+    delivered = update_admin_order_status(
+        order_number=order.order_number,
+        admin_user=admin,
+        to_status=OrderStatus.DELIVERED,
+        note="Entregado en portería",
+    )
+    assert delivered.status == OrderStatus.DELIVERED
+
+    history = list(order.status_history.order_by("created_at", "id"))
+    assert len(history) == 5
+    manual_entries = history[2:]
+    assert [
+        (entry.from_status, entry.to_status, entry.changed_by_id, entry.note)
+        for entry in manual_entries
+    ] == [
+        (
+            OrderStatus.PAYMENT_APPROVED,
+            OrderStatus.IN_PREPARATION,
+            admin.id,
+            "Alistando prendas",
+        ),
+        (
+            OrderStatus.IN_PREPARATION,
+            OrderStatus.SHIPPED,
+            admin.id,
+            "Guía SERVI-12345",
+        ),
+        (
+            OrderStatus.SHIPPED,
+            OrderStatus.DELIVERED,
+            admin.id,
+            "Entregado en portería",
+        ),
+    ]
+    assert all(entry.created_at is not None for entry in manual_entries)
+
+
+@pytest.mark.parametrize(
+    "non_manual_status",
+    [
+        OrderStatus.PENDING_PAYMENT,
+        OrderStatus.PAYMENT_APPROVED,
+        OrderStatus.PAYMENT_REJECTED,
+        OrderStatus.CANCELLED,
+        "unknown_status",
+    ],
+)
+def test_update_admin_order_status_rejects_non_manual_target_status(
+    customer, cart_with_item, non_manual_status
+):
+    admin = User.objects.create(
+        clerk_user_id=f"user_hu41_non_manual_{non_manual_status}",
+        email=f"admin.{non_manual_status}@example.com",
+    )
+    order = _create(customer)
+    change_order_status(order=order, to_status=OrderStatus.PAYMENT_APPROVED)
+
+    with pytest.raises(ApiError) as exc_info:
+        update_admin_order_status(
+            order_number=order.order_number,
+            admin_user=admin,
+            to_status=non_manual_status,
+        )
+
+    assert exc_info.value.get_codes() == "invalid_manual_status"
+    order.refresh_from_db()
+    assert order.status == OrderStatus.PAYMENT_APPROVED
+    assert order.status_history.count() == 2
+
+
+def test_update_admin_order_status_raises_does_not_exist_for_unknown_order(customer):
+    with pytest.raises(Order.DoesNotExist):
+        update_admin_order_status(
+            order_number="RM-99999999-0000",
+            admin_user=customer,
+            to_status=OrderStatus.IN_PREPARATION,
+        )
+
+
+@pytest.mark.parametrize(
+    ("initial_status", "target_status"),
+    [
+        (OrderStatus.PENDING_PAYMENT, OrderStatus.IN_PREPARATION),
+        (OrderStatus.PENDING_PAYMENT, OrderStatus.SHIPPED),
+        (OrderStatus.PAYMENT_REJECTED, OrderStatus.SHIPPED),
+        (OrderStatus.CANCELLED, OrderStatus.IN_PREPARATION),
+        (OrderStatus.CANCELLED, OrderStatus.SHIPPED),
+        (OrderStatus.PAYMENT_APPROVED, OrderStatus.SHIPPED),
+        (OrderStatus.PAYMENT_APPROVED, OrderStatus.DELIVERED),
+        (OrderStatus.IN_PREPARATION, OrderStatus.DELIVERED),
+        (OrderStatus.SHIPPED, OrderStatus.IN_PREPARATION),
+        (OrderStatus.DELIVERED, OrderStatus.IN_PREPARATION),
+        (OrderStatus.DELIVERED, OrderStatus.SHIPPED),
+        (OrderStatus.DELIVERED, OrderStatus.DELIVERED),
+    ],
+)
+def test_update_admin_order_status_rejects_forbidden_transitions(
+    customer, initial_status, target_status
+):
+    admin = User.objects.create(
+        clerk_user_id=f"user_hu41_trans_{initial_status}_{target_status}",
+        email=f"admin.{initial_status}.{target_status}@example.com",
+    )
+    order = Order.objects.create(
+        user=customer,
+        order_number="RM-20260601-0041",
+        status=initial_status,
+        subtotal=Decimal("45000.00"),
+        shipping_cost=Decimal("0.00"),
+        total=Decimal("45000.00"),
+        municipality="Cali",
+        address_line="Calle 20 # 10-15",
+        recipient_name="Cliente HU41",
+        phone="3001234567",
+        payment_expires_at=timezone.now() + timedelta(minutes=15),
+    )
+
+    with pytest.raises(ApiError) as exc_info:
+        update_admin_order_status(
+            order_number=order.order_number,
+            admin_user=admin,
+            to_status=target_status,
+        )
+
+    assert exc_info.value.get_codes() == "invalid_status_transition"
+    order.refresh_from_db()
+    assert order.status == initial_status
+    assert order.status_history.count() == 0
+
+
+def test_update_admin_order_status_emits_order_status_changed_signal_on_commit(
+    customer, cart_with_item, django_capture_on_commit_callbacks
+):
+    admin = User.objects.create(
+        clerk_user_id="user_hu41_signal_admin",
+        email="admin.signal.hu41@example.com",
+    )
+    order = _create(customer)
+    change_order_status(order=order, to_status=OrderStatus.PAYMENT_APPROVED)
+
+    received_events = []
+
+    def _receiver(sender, **kwargs):
+        received_events.append(kwargs)
+
+    order_status_changed.connect(_receiver)
+    try:
+        with django_capture_on_commit_callbacks(execute=True):
+            update_admin_order_status(
+                order_number=order.order_number,
+                admin_user=admin,
+                to_status=OrderStatus.IN_PREPARATION,
+                note="Notificar cliente",
+            )
+    finally:
+        order_status_changed.disconnect(_receiver)
+
+    assert len(received_events) == 1
+    event = received_events[0]
+    assert event["order"].id == order.id
+    assert event["from_status"] == OrderStatus.PAYMENT_APPROVED
+    assert event["to_status"] == OrderStatus.IN_PREPARATION
+    assert event["changed_by"] == admin
