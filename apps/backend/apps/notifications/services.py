@@ -1,4 +1,4 @@
-"""Envío de correos transaccionales (HU-43)."""
+"""Envío de correos transaccionales: bienvenida (HU-43) y pedidos (HU-46 a HU-49)."""
 
 import logging
 import smtplib
@@ -9,9 +9,11 @@ from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
 from django.db import transaction
 from django.db.models import Q
+from django.template.loader import render_to_string
 from django.utils import timezone
 from django.utils.html import escape
 
+from apps.orders.models import Order, OrderStatus
 from apps.users.models import User
 
 from .models import NotificationLog
@@ -60,17 +62,119 @@ def _welcome_message(user: User) -> EmailMultiAlternatives:
     return message
 
 
+# --- Correos de pedido (HU-46 a HU-49) ------------------------------------------------------
+
+E = NotificationLog.Event
+
+# Estado de llegada -> correo. Un cambio genera a lo sumo un correo (HU-49, P-16).
+_EVENT_BY_STATUS = {
+    OrderStatus.PENDING_PAYMENT: E.ORDER_CREATED,
+    OrderStatus.PAYMENT_APPROVED: E.PAYMENT_APPROVED,
+    OrderStatus.PAYMENT_REJECTED: E.PAYMENT_REJECTED,
+    OrderStatus.CANCELLED: E.ORDER_CANCELLED,
+    OrderStatus.IN_PREPARATION: E.IN_PREPARATION,
+    OrderStatus.SHIPPED: E.SHIPPED,
+    OrderStatus.DELIVERED: E.DELIVERED,
+}
+
+_ORDER_SUBJECTS = {
+    E.ORDER_CREATED: "Recibimos tu pedido {number}",
+    E.PAYMENT_APPROVED: "Pago aprobado: pedido {number}",
+    E.PAYMENT_REJECTED: "Pago rechazado: pedido {number} cancelado",
+    E.ORDER_CANCELLED: "Tu pedido {number} fue cancelado",
+    E.IN_PREPARATION: "Tu pedido {number} está en preparación",
+    E.SHIPPED: "Tu pedido {number} fue enviado",
+    E.DELIVERED: "Tu pedido {number} fue entregado",
+}
+
+
+_STATUS_LABEL_BY_EVENT = {
+    event: OrderStatus(status).label for status, event in _EVENT_BY_STATUS.items()
+} | {E.PAYMENT_REJECTED: "Pago rechazado · Cancelado"}
+
+
+def order_event_for(*, from_status: str, to_status: str) -> str | None:
+    """Correo que corresponde a una transición, o None si no se envía ninguno.
+
+    El rechazo del pago cancela el pedido en un segundo cambio (Pago rechazado -> Cancelado);
+    el correo de rechazo ya informa la cancelación, así que ese segundo cambio no envía otro
+    (AC-HU-47-2, AC-HU-49-2).
+    """
+    if from_status == OrderStatus.PAYMENT_REJECTED and to_status == OrderStatus.CANCELLED:
+        return None
+    return _EVENT_BY_STATUS.get(to_status)
+
+
+def queue_order_email(*, order: Order, event: str) -> None:
+    """Registra el correo de un pedido dentro de la transacción en curso y lo envía al confirmar.
+
+    El registro nace en la misma transacción que el cambio de estado: si el envío falla o el
+    proceso cae antes de enviarlo, el reintento programado lo encuentra. Por la unicidad
+    (pedido, evento), procesar dos veces el mismo resultado no duplica el correo (AC-HU-47-3).
+    """
+    if not order.user.email:
+        return
+    log, created = NotificationLog.objects.get_or_create(
+        order=order, event=event, defaults={"user": order.user}
+    )
+    if created:
+        transaction.on_commit(lambda: _deliver(log.pk))
+
+
+def _order_message(log: NotificationLog) -> EmailMultiAlternatives:
+    order = log.order
+    items = list(order.items.order_by("id"))
+    base_url = settings.FRONTEND_BASE_URL.rstrip("/")
+    context = {
+        "event": log.event,
+        "order": order,
+        "items": items,
+        # Estado del evento, no el actual: un reintento tardío no debe mostrar uno posterior.
+        "status_label": _STATUS_LABEL_BY_EVENT[log.event],
+        "name": order.user.first_name or "cliente",
+        "order_url": f"{base_url}/pedidos/{order.order_number}",
+        "catalog_url": f"{base_url}/",
+        "cancelled_by_customer": _was_cancelled_by_customer(order),
+    }
+    message = EmailMultiAlternatives(
+        subject=_ORDER_SUBJECTS[log.event].format(number=order.order_number),
+        body=render_to_string("emails/order.txt", context),
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        to=[log.user.email],
+    )
+    message.attach_alternative(render_to_string("emails/order.html", context), "text/html")
+    return message
+
+
+def _was_cancelled_by_customer(order: Order) -> bool:
+    """El cliente canceló si la entrada de cancelación del historial la registró él mismo."""
+    entry = (
+        order.status_history.filter(to_status=OrderStatus.CANCELLED).order_by("-created_at").first()
+    )
+    return bool(entry and entry.changed_by_id == order.user_id)
+
+
+def _build_message(log: NotificationLog) -> EmailMultiAlternatives:
+    if log.event == E.WELCOME:
+        return _welcome_message(log.user)
+    return _order_message(log)
+
+
 def _deliver(log_id: int) -> None:
     """Envía un correo pendiente o fallido. Nunca lanza: el resultado queda en el registro."""
     with transaction.atomic():
         # El bloqueo de fila evita que dos procesos envíen el mismo correo a la vez.
-        log = NotificationLog.objects.select_for_update().select_related("user").get(pk=log_id)
+        log = (
+            NotificationLog.objects.select_for_update(of=("self",))
+            .select_related("user", "order")
+            .get(pk=log_id)
+        )
         if log.status not in (NotificationLog.Status.PENDING, NotificationLog.Status.FAILED):
             return
         log.attempts += 1
         log.last_attempt_at = timezone.now()
         try:
-            _welcome_message(log.user).send(fail_silently=False)
+            _build_message(log).send(fail_silently=False)
         except Exception as exc:
             permanent = _is_permanent(exc)
             exhausted = log.attempts >= MAX_ATTEMPTS

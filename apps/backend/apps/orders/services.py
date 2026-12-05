@@ -65,6 +65,20 @@ def lock_order(order: Order) -> Order:
     return Order.objects.select_for_update(of=("self",)).get(pk=order.pk)
 
 
+def _queue_status_email(*, order: Order, from_status: str, to_status: str) -> None:
+    """Registra el correo del cambio en la misma transacción (HU-46 a HU-49).
+
+    Se envía al confirmar; si el cambio se revierte, el registro también. Un cambio genera a lo
+    sumo un correo.
+    """
+    # Importación diferida: notifications depende de los modelos de pedidos.
+    from apps.notifications.services import order_event_for, queue_order_email
+
+    event = order_event_for(from_status=from_status, to_status=to_status)
+    if event:
+        queue_order_email(order=order, event=event)
+
+
 @transaction.atomic
 def change_order_status(
     *,
@@ -101,6 +115,7 @@ def change_order_status(
         changed_by=changed_by,
         note=note[:255],
     )
+    _queue_status_email(order=order, from_status=from_status, to_status=to_status)
     transaction.on_commit(
         lambda order=order, from_status=from_status, to_status=to_status, changed_by=changed_by: (
             order_status_changed.send_robust(
@@ -194,6 +209,7 @@ def create_order_from_cart(
         changed_by=user,
         note="Pedido creado al iniciar el pago.",
     )
+    _queue_status_email(order=order, from_status="", to_status=OrderStatus.PENDING_PAYMENT)
 
     convert_cart_to_sale(cart=cart, order_reference=order.order_number)
     return order

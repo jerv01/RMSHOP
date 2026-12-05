@@ -180,7 +180,11 @@ def test_scheduled_tasks_endpoint_requires_cron_secret(pending_order):
 
     response = APIClient().post(url, HTTP_X_CRON_SECRET="secreto-cron")
     assert response.status_code == 200
-    assert response.json() == {"released_reservations": 0, "cancelled_orders": 1}
+    assert response.json() == {
+        "released_reservations": 0,
+        "cancelled_orders": 1,
+        "retried_emails": 0,
+    }
 
 
 def test_run_scheduled_tasks_command(pending_order, capsys):
