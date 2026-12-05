@@ -1,6 +1,7 @@
 import { Link, NavLink, Outlet } from "react-router";
 import { SessionControls } from "@/features/auth/SessionControls";
 import { CartCounter } from "@/features/cart/CartCounter";
+import { ChatWidget } from "@/features/chatbot/ChatWidget";
 import { BrandLogo } from "@/shared/ui/BrandLogo";
 
 export function StoreLayout() {
@@ -51,6 +52,8 @@ export function StoreLayout() {
       <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
         <Outlet />
       </main>
+
+      <ChatWidget />
     </div>
   );
 }

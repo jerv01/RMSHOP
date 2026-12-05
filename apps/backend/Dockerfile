@@ -21,7 +21,9 @@ ENV PATH=/opt/venv/bin:$PATH \
 RUN uv sync --frozen --no-install-project
 COPY . .
 EXPOSE 8000
-CMD ["python", "manage.py", "runserver", "0.0.0.0:8000"]
+# Aplica las migraciones pendientes antes de iniciar el servidor (la base ya está sana por el
+# `depends_on` del compose). `docker compose run backend <comando>` no las ejecuta.
+CMD ["sh", "-c", "python manage.py migrate --noinput && python manage.py runserver 0.0.0.0:8000"]
 
 # Producción: sin dependencias de desarrollo ni uv, con un usuario sin privilegios.
 FROM python:3.14.10-slim AS runtime

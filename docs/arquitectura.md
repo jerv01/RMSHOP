@@ -299,7 +299,7 @@ src/
 
 ### 7.4 Chatbot
 
-API de Gemini con el SDK `google-genai`, modelo Flash configurable con `GEMINI_MODEL` y llamadas a funciones. Herramientas expuestas al modelo:
+API de Gemini con el SDK `google-genai`, modelo Flash configurable con `GEMINI_MODEL` (por defecto `gemini-2.5-flash`) y llamadas a funciones. Herramientas expuestas al modelo:
 
 - `search_products` y `get_availability`: tallas, colores y stock reales (HU-52, HU-52b).
 - `add_to_cart`, `update_cart_item` y `remove_cart_item`: mismas reglas de reserva de 15 minutos (HU-53, HU-53b).
@@ -311,8 +311,11 @@ Reglas:
 - Las herramientas se ejecutan con la identidad del cliente autenticado; el modelo no recibe correo ni dirección.
 - La conversación vive en el navegador y no se guarda (HU-50).
 - El servidor solo guarda el contador de uso en `chat_usage` (HU-51); una respuesta fallida no descuenta del límite.
+- Límite de uso (P-13): 20 mensajes por cliente y por día, con reinicio a medianoche de America/Bogota; configurable con `CHATBOT_DAILY_LIMIT`. El cupo se descuenta con un `UPDATE` condicionado antes de llamar al modelo, así que ni varias pestañas ni varias conversaciones superan el límite. Una respuesta fuera de tema sí descuenta, porque consume cuota de Gemini.
+- Preguntas ajenas a RM Shop: el system prompt obliga al modelo a responder la marca `FUERA_DE_CONTEXTO`, que el backend reemplaza por un mensaje fijo que sugiere navegar el catálogo. Las tarjetas de producto salen solo de lo que devolvieron las herramientas, nunca del texto del modelo.
 - Una respuesta que mencione un producto inexistente se descarta y se reemplaza por el mensaje de «no puedo responder» (HU-52b).
-- Tiempo máximo de respuesta: 10 segundos.
+- Tiempo máximo de respuesta: 10 segundos (`GEMINI_TIMEOUT_SECONDS`), como plazo total que incluye las rondas de herramientas. Si se vence, se entrega la respuesta de respaldo sin descontar del límite.
+- La capa gratuita de Gemini admite 5 solicitudes por minuto por modelo, y una consulta con herramientas usa 2 o más. Con más tráfico se necesita una cuota de pago.
 - En la capa gratuita de Gemini el contenido enviado puede usarse para mejorar productos de Google; el modelo recibe solo datos del catálogo y el texto del mensaje.
 
 ### 7.5 Imágenes de producto

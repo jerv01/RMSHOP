@@ -1,7 +1,4 @@
-from django.db.models import F, Prefetch, Q, Sum
-from django.db.models.functions import Coalesce, Greatest
 from django.shortcuts import get_object_or_404
-from django.utils import timezone
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
@@ -9,7 +6,8 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.catalog.models import Category, Product, ProductStatus, ProductVariant
+from apps.catalog.models import Category, Product
+from apps.catalog.selectors import published_products_queryset
 from apps.catalog.serializers import (
     CategorySerializer,
     ProductCreateSerializer,
@@ -322,39 +320,6 @@ class AdminProductVariantDetailView(APIView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
-def _published_products_queryset():
-    """Retorna únicamente productos publicados que tienen al menos una variante (HU-1).
-
-    Optimizado para calcular stock disponible al vuelo descontando reservas activas (HU-17).
-    """
-    now = timezone.now()
-    active_reserved_expr = Coalesce(
-        Sum(
-            "reservations__quantity",
-            filter=Q(reservations__expires_at__gt=now),
-        ),
-        0,
-    )
-    variants_qs = ProductVariant.objects.annotate(
-        _active_reserved=active_reserved_expr,
-        available_stock=Greatest(0, F("stock_quantity") - F("_active_reserved")),
-    )
-
-    return (
-        Product.objects.filter(
-            status=ProductStatus.PUBLISHED,
-            variants__isnull=False,
-        )
-        .select_related("category")
-        .prefetch_related(
-            "images",
-            Prefetch("variants", queryset=variants_qs),
-        )
-        .distinct()
-        .order_by("-created_at", "-id")
-    )
-
-
 class PublicCategoryListView(APIView):
     """Lista las categorías públicas del catálogo (HU-2)."""
 
@@ -381,7 +346,7 @@ class PublicProductListView(APIView):
         responses={200: PublicProductSerializer(many=True)},
     )
     def get(self, request):
-        queryset = _published_products_queryset()
+        queryset = published_products_queryset()
         category_slug = (request.query_params.get("category") or "").strip()
         if category_slug:
             queryset = queryset.filter(category__slug=category_slug)
@@ -399,5 +364,5 @@ class PublicProductDetailView(APIView):
         responses={200: PublicProductSerializer},
     )
     def get(self, request, slug: str):
-        product = get_object_or_404(_published_products_queryset(), slug=slug)
+        product = get_object_or_404(published_products_queryset(), slug=slug)
         return Response(PublicProductSerializer(product).data)
