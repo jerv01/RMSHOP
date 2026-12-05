@@ -8,6 +8,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from apps.orders.models import Order, OrderStatus, OrderStatusHistory
+from apps.orders.serializers import AdminOrderStatusHistorySerializer
 from apps.orders.services import order_status_changed
 from apps.users.clerk import ClerkClaims, TokenVerificationFailed
 from apps.users.models import User
@@ -146,6 +147,78 @@ def test_ac_hu41_1_admin_moves_approved_order_to_in_preparation_and_customer_see
     assert list_res.data[0]["order_number"] == order.order_number
     assert list_res.data[0]["status"] == OrderStatus.IN_PREPARATION
     assert list_res.data[0]["status_label"] == "En preparación"
+
+
+@pytest.mark.parametrize("admin_is_owner", [True, False])
+def test_admin_history_origin_for_owner_and_non_owner(
+    api_client, admin_user, customer_user, admin_is_owner
+):
+    order = _create_order(
+        user=customer_user,
+        order_number="RM-ORIGIN-ADMIN",
+        status=OrderStatus.PAYMENT_APPROVED,
+    )
+    actor = customer_user if admin_is_owner else admin_user
+    _auth_admin(api_client, actor)
+    initial_history = list(order.status_history.values())
+
+    for target in [OrderStatus.IN_PREPARATION, OrderStatus.SHIPPED, OrderStatus.DELIVERED]:
+        response = api_client.patch(
+            f"/api/v1/admin/orders/{order.order_number}/status",
+            {"status": target},
+            format="json",
+        )
+        assert response.status_code == 200
+        entry = response.data["status_history"][-1]
+        assert entry["origin"] == "Administrador"
+        assert entry["is_automatic"] is False
+        assert order.status_history.latest("id").changed_by_id == actor.id
+
+    # El origen describe la acción histórica, no el rol de quien consulta después.
+    _auth_admin(api_client, admin_user)
+    detail = api_client.get(f"/api/v1/admin/orders/{order.order_number}")
+    assert detail.status_code == 200
+    assert [entry["origin"] for entry in detail.data["status_history"]] == [
+        "Cliente",
+        "Sistema",
+        "Administrador",
+        "Administrador",
+        "Administrador",
+    ]
+    assert (
+        list(order.status_history.filter(id__in=[h["id"] for h in initial_history]).values())
+        == initial_history
+    )
+
+
+@pytest.mark.parametrize(
+    "target", [OrderStatus.IN_PREPARATION, OrderStatus.SHIPPED, OrderStatus.DELIVERED]
+)
+def test_admin_history_keeps_system_origin_without_actor(customer_user, target):
+    order = _create_order(
+        user=customer_user, order_number="RM-ORIGIN-SYSTEM", status=OrderStatus.PAYMENT_APPROVED
+    )
+    entry = OrderStatusHistory.objects.create(
+        order=order, from_status=OrderStatus.PAYMENT_APPROVED, to_status=target, changed_by=None
+    )
+    data = AdminOrderStatusHistorySerializer(entry).data
+    assert data["origin"] == "Sistema"
+    assert data["is_automatic"] is True
+
+
+def test_owner_creation_and_voluntary_cancellation_keep_customer_origin(api_client, customer_user):
+    order = _create_order(
+        user=customer_user, order_number="RM-ORIGIN-CUSTOMER", status=OrderStatus.PENDING_PAYMENT
+    )
+    _auth_admin(api_client, customer_user)
+    response = api_client.post(
+        f"/api/v1/orders/{order.order_number}/cancel", {"confirmed": True}, format="json"
+    )
+    assert response.status_code == 200
+    detail = api_client.get(f"/api/v1/admin/orders/{order.order_number}")
+    assert detail.status_code == 200
+    assert [entry["origin"] for entry in detail.data["status_history"]] == ["Cliente", "Cliente"]
+    assert all(entry.changed_by_id == customer_user.id for entry in order.status_history.all())
 
 
 def test_ac_hu41_1_full_manual_progression_and_no_trailing_slash(

@@ -92,6 +92,8 @@ class AdminOrderStatusHistorySerializer(OrderStatusHistorySerializer):
     def get_origin(self, obj: OrderStatusHistory) -> str:
         if obj.changed_by_id is None:
             return "Sistema"
+        if obj.to_status in MANUAL_ADMIN_STATUSES:
+            return "Administrador"
         if obj.changed_by_id == obj.order.user_id:
             return "Cliente"
         return "Administrador"
