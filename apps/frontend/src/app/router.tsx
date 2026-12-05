@@ -88,6 +88,12 @@ export const router = createBrowserRouter([
               Component: (await import("@/features/admin/orders/OrdersPage")).OrdersPage,
             }),
           },
+          {
+            path: "/admin/pedidos/:numero",
+            lazy: async () => ({
+              Component: (await import("@/features/admin/orders/OrderDetailPage")).OrderDetailPage,
+            }),
+          },
         ],
       },
     ],

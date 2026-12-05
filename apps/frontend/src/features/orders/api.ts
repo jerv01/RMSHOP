@@ -233,6 +233,8 @@ export function useCustomerOrders() {
     gcTime: 0,
     refetchOnMount: "always",
     refetchOnWindowFocus: true,
+    refetchInterval: 3_000,
+    refetchIntervalInBackground: false,
   });
 }
 
@@ -257,6 +259,8 @@ export function useCustomerOrder(orderNumber: string) {
     gcTime: 0,
     refetchOnMount: "always",
     refetchOnWindowFocus: true,
+    refetchInterval: 3_000,
+    refetchIntervalInBackground: false,
   });
 }
 

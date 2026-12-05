@@ -46,7 +46,7 @@ function CustomerOrderResult({ numero }: { numero: string }) {
   const [consultPayment, setConsultPayment] = useState(false);
   const sync = useSyncOrderPayment(
     numero,
-    consultPayment && orderData?.status === "pending_payment" && !isFetching,
+    consultPayment && orderData?.status === "pending_payment",
   );
   const history = useOrderHistory(numero, Boolean(orderData));
   const cancel = useCancelOrder(numero);

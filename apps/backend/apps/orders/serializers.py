@@ -2,6 +2,8 @@ from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from apps.orders.models import Order, OrderItem, OrderStatus, OrderStatusHistory
+from apps.orders.services import MANUAL_ADMIN_STATUSES
+from apps.users.models import User
 
 
 class CheckoutInputSerializer(serializers.Serializer):
@@ -77,6 +79,26 @@ class OrderStatusHistorySerializer(serializers.ModelSerializer):
         return obj.changed_by_id is None
 
 
+class AdminOrderStatusHistorySerializer(OrderStatusHistorySerializer):
+    """Entrada del historial con origen legible para el panel de administración (HU-42)."""
+
+    origin = serializers.SerializerMethodField()
+
+    class Meta(OrderStatusHistorySerializer.Meta):
+        fields = [*OrderStatusHistorySerializer.Meta.fields, "origin"]
+        read_only_fields = fields
+
+    @extend_schema_field(serializers.CharField())
+    def get_origin(self, obj: OrderStatusHistory) -> str:
+        if obj.changed_by_id is None:
+            return "Sistema"
+        if obj.to_status in MANUAL_ADMIN_STATUSES:
+            return "Administrador"
+        if obj.changed_by_id == obj.order.user_id:
+            return "Cliente"
+        return "Administrador"
+
+
 class OrderSerializer(serializers.ModelSerializer):
     """Detalle del pedido. `status_label` muestra el estado en texto, no solo con color (HU-21)."""
 
@@ -129,3 +151,80 @@ class OrderListSerializer(serializers.ModelSerializer):
     class Meta:
         model = Order
         fields = ["order_number", "status", "status_label", "total", "created_at"]
+
+
+class AdminOrderCustomerSerializer(serializers.ModelSerializer):
+    full_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = User
+        fields = ["id", "email", "first_name", "last_name", "full_name"]
+        read_only_fields = fields
+
+    @extend_schema_field(serializers.CharField())
+    def get_full_name(self, obj: User) -> str:
+        return f"{obj.first_name} {obj.last_name}".strip() or obj.email
+
+
+class AdminOrderListSerializer(serializers.ModelSerializer):
+    customer = AdminOrderCustomerSerializer(source="user", read_only=True)
+    status_label = serializers.CharField(source="get_status_display", read_only=True)
+
+    class Meta:
+        model = Order
+        fields = ["order_number", "customer", "created_at", "total", "status", "status_label"]
+        read_only_fields = fields
+
+
+class AdminOrderListResponseSerializer(serializers.Serializer):
+    count = serializers.IntegerField()
+    next = serializers.URLField(allow_null=True)
+    previous = serializers.URLField(allow_null=True)
+    results = AdminOrderListSerializer(many=True)
+    message = serializers.CharField(allow_null=True)
+
+
+class AdminOrderDetailSerializer(serializers.ModelSerializer):
+    """Detalle completo de un pedido para el panel de administración (HU-40)."""
+
+    customer = AdminOrderCustomerSerializer(source="user", read_only=True)
+    status_label = serializers.CharField(source="get_status_display", read_only=True)
+    items = OrderItemSerializer(many=True, read_only=True)
+    status_history = AdminOrderStatusHistorySerializer(many=True, read_only=True)
+
+    class Meta:
+        model = Order
+        fields = [
+            "order_number",
+            "status",
+            "status_label",
+            "customer",
+            "municipality",
+            "address_line",
+            "recipient_name",
+            "phone",
+            "subtotal",
+            "shipping_cost",
+            "total",
+            "payment_expires_at",
+            "created_at",
+            "updated_at",
+            "items",
+            "status_history",
+        ]
+        read_only_fields = fields
+
+
+class AdminOrderStatusUpdateInputSerializer(serializers.Serializer):
+    """Datos de entrada para actualizar manualmente el estado de un pedido (HU-41)."""
+
+    status = serializers.ChoiceField(
+        choices=[(s.value, s.label) for s in MANUAL_ADMIN_STATUSES],
+        error_messages={
+            "invalid_choice": (
+                "Solo se permiten los estados manuales: En preparación, Enviado o Entregado."
+            ),
+            "required": "Debes indicar el nuevo estado del pedido.",
+        },
+    )
+    note = serializers.CharField(required=False, allow_blank=True, max_length=255, default="")

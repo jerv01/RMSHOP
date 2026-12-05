@@ -12,7 +12,12 @@ from rest_framework.exceptions import NotFound
 
 from apps.core.exceptions import ApiError
 from apps.orders.models import Order, OrderStatus
-from apps.orders.services import approve_order_payment, cancel_order, reject_order_payment
+from apps.orders.services import (
+    _POST_PAYMENT_STATUSES,
+    approve_order_payment,
+    cancel_order,
+    reject_order_payment,
+)
 from apps.payments.exceptions import (
     OrderNotPayable,
     PaymentAlreadyInProgress,
@@ -105,10 +110,26 @@ def apply_mp_order(*, payment: Payment, mp_order: dict) -> Payment:
     el webhook de HU-22) sin duplicar transiciones ni devoluciones de stock, porque los
     servicios de pedidos solo actúan si el pedido sigue en el estado esperado.
     """
+    order = Order.objects.select_for_update(of=("self",)).get(pk=payment.order_id)
     payment = Payment.objects.select_for_update(of=("self",)).get(pk=payment.pk)
-    mp_payment = _first_mp_payment(mp_order)
     mapped = map_mp_status(mp_order)
 
+    if (
+        mapped.outcome in {OUTCOME_REJECTED, OUTCOME_PENDING}
+        and order.status in _POST_PAYMENT_STATUSES
+    ):
+        payment.needs_review = True
+        payment.save(update_fields=["needs_review", "updated_at"])
+        logger.warning(
+            "Evento contradictorio (%s) recibido para el pedido %s en estado %s; "
+            "requiere revisión manual.",
+            mp_order.get("status") or mapped.outcome,
+            order.order_number,
+            order.status,
+        )
+        return payment
+
+    mp_payment = _first_mp_payment(mp_order)
     payment.status = mapped.payment_status
     payment.status_detail = str(
         mp_payment.get("status_detail") or mp_order.get("status_detail") or ""
@@ -121,28 +142,41 @@ def apply_mp_order(*, payment: Payment, mp_order: dict) -> Payment:
     if redirect_url:
         payment.redirect_url = redirect_url
     payment.raw_response = sanitize_mp_response(mp_order)
-    payment.save()
 
-    order = payment.order
     note = f"MercadoPago: {mp_order.get('status', '')}/{payment.status_detail}".strip("/")
     if mapped.outcome == OUTCOME_APPROVED:
-        try:
+        if order.status in _POST_PAYMENT_STATUSES:
+            payment.save()
+            return payment
+        if order.status == OrderStatus.PENDING_PAYMENT:
+            payment.save()
             approve_order_payment(order=order, note=note)
-        except ApiError:
+        else:
             # Aprobación de un pedido que ya no está pendiente (p. ej. cancelado por tiempo).
             # No se reactiva; queda para revisión del administrador (AC-HU-22-2, AC-HU-24-3).
             # shortcut: se revisa con Payment.objects.filter(needs_review=True), sin pantalla;
             # mostrarlo en el panel cuando exista la gestión de pedidos del administrador.
-            if order.status != OrderStatus.PAYMENT_APPROVED:
-                Payment.objects.filter(pk=payment.pk).update(needs_review=True)
-                payment.needs_review = True
+            payment.needs_review = True
+            payment.save()
             logger.warning(
                 "Pago aprobado para el pedido %s en estado %s; requiere revisión manual.",
                 order.order_number,
                 order.status,
             )
     elif mapped.outcome == OUTCOME_REJECTED:
-        reject_order_payment(order=order, note=note)
+        payment.save()
+        if order.status in {OrderStatus.PENDING_PAYMENT, OrderStatus.PAYMENT_REJECTED}:
+            reject_order_payment(order=order, note=note)
+        elif order.status == OrderStatus.CANCELLED:
+            logger.warning(
+                "Evento de rechazo (%s) recibido para el pedido %s ya cancelado (%s); "
+                "se omite transición.",
+                mp_order.get("status") or mapped.outcome,
+                order.order_number,
+                order.status,
+            )
+    else:
+        payment.save()
     return payment
 
 
