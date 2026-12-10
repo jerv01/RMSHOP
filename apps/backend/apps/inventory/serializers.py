@@ -11,6 +11,10 @@ class StockAdjustmentInputSerializer(serializers.Serializer):
     delta = serializers.IntegerField(
         required=True,
         help_text="Cantidad a sumar (positivo) o restar (negativo) al stock actual.",
+        error_messages={
+            "required": "Ingresa la cantidad de unidades a ajustar.",
+            "invalid": "La cantidad de ajuste debe ser un número entero válido.",
+        },
     )
     reason = serializers.CharField(
         required=False,
@@ -22,7 +26,7 @@ class StockAdjustmentInputSerializer(serializers.Serializer):
 
     def validate_delta(self, value: int) -> int:
         if value == 0:
-            raise serializers.ValidationError("El cambio de stock (delta) no puede ser cero.")
+            raise serializers.ValidationError("El ajuste de stock no puede ser cero.")
         return value
 
 

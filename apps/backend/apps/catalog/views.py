@@ -14,6 +14,7 @@ from apps.catalog.serializers import (
     ProductDetailSerializer,
     ProductImageReorderSerializer,
     ProductImageSerializer,
+    ProductImageUpdateSerializer,
     ProductImageUploadSerializer,
     ProductUpdateSerializer,
     ProductVariantBulkCreateSerializer,
@@ -30,6 +31,7 @@ from apps.catalog.services import (
     delete_product_variant,
     reorder_product_images,
     update_product,
+    update_product_image_alt_text,
     upload_product_image,
 )
 from apps.users.permissions import IsRMAdmin
@@ -190,9 +192,29 @@ class AdminProductImageListCreateView(APIView):
 
 
 class AdminProductImageDetailView(APIView):
-    """Elimina una fotografía del producto."""
+    """Actualiza el texto alternativo o elimina una fotografía del producto."""
 
     permission_classes = [IsRMAdmin]
+
+    @extend_schema(
+        summary="Actualizar texto alternativo de fotografía",
+        description=(
+            "Actualiza el texto alternativo (alt_text) de una fotografía existente. "
+            "Si queda vacío, usa el nombre del producto como respaldo (HU-61)."
+        ),
+        request=ProductImageUpdateSerializer,
+        responses={200: ProductImageSerializer},
+    )
+    def patch(self, request, product_id: int, image_id: int):
+        get_object_or_404(Product, pk=product_id)
+        serializer = ProductImageUpdateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        image = update_product_image_alt_text(
+            product_id=product_id,
+            image_id=image_id,
+            alt_text=serializer.validated_data["alt_text"],
+        )
+        return Response(ProductImageSerializer(image).data)
 
     @extend_schema(
         summary="Eliminar fotografía de producto",

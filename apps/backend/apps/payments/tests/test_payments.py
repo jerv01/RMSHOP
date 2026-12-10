@@ -284,7 +284,8 @@ def test_invalid_request_to_gateway_returns_clear_error(customer_api, pending_or
 
     assert response.status_code == 400
     assert response.json()["code"] == "payment_request_invalid"
-    assert response.json()["fields"]["gateway_errors"] == ["invalid_properties"]
+    assert response.json()["fields"] == {}
+    assert "invalid_properties" not in response.json()["message"]
     assert Payment.objects.get().status == PaymentStatus.ERROR
     pending_order.refresh_from_db()
     assert pending_order.status == OrderStatus.PENDING_PAYMENT

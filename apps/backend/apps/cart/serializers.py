@@ -12,9 +12,9 @@ class CartItemAddInputSerializer(serializers.Serializer):
     variant_id = serializers.IntegerField(
         min_value=1,
         error_messages={
-            "required": "El campo variant_id es requerido.",
-            "invalid": "El variant_id debe ser un número entero válido.",
-            "min_value": "El variant_id debe ser mayor a cero.",
+            "required": "Selecciona una variante de producto.",
+            "invalid": "La variante seleccionada no es válida.",
+            "min_value": "La variante seleccionada no es válida.",
         },
     )
     quantity = serializers.IntegerField(
@@ -32,7 +32,7 @@ class CartItemUpdateInputSerializer(serializers.Serializer):
         min_value=1,
         required=True,
         error_messages={
-            "required": "El campo quantity es requerido.",
+            "required": "Ingresa la cantidad.",
             "invalid": "La cantidad debe ser un número entero válido.",
             "min_value": "La cantidad debe ser mayor a cero.",
         },

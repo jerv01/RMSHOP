@@ -112,7 +112,7 @@ class MercadoPagoGateway:
                 response.status_code,
                 _error_codes(response),
             )
-            raise PaymentRequestRejected(fields={"gateway_errors": _error_codes(response)})
+            raise PaymentRequestRejected()
 
         return response.json()
 

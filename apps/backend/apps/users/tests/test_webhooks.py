@@ -143,4 +143,7 @@ def test_missing_webhook_secret_explains_the_configuration(api_client, settings)
     response = api_client.generic("POST", URL, "{}", content_type="application/json")
 
     assert response.status_code == 503
-    assert "CLERK_WEBHOOK_SECRET" in response.json()["message"]
+    body = response.json()
+    assert body["code"] == "clerk_not_configured"
+    assert "CLERK_WEBHOOK_SECRET" not in body["message"]
+    assert ".env" not in body["message"]

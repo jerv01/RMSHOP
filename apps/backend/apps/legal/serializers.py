@@ -35,7 +35,17 @@ class PostSaleContactSerializer(serializers.ModelSerializer):
 
 
 class PostSaleContactUpdateSerializer(serializers.Serializer):
-    whatsapp_number = serializers.CharField(required=False, max_length=25, allow_blank=False)
+    whatsapp_number = serializers.CharField(
+        required=False,
+        max_length=25,
+        allow_blank=False,
+        error_messages={
+            "blank": (
+                "Ingresa un número de WhatsApp válido con indicativo de país (10 a 15 dígitos)."
+            ),
+            "max_length": "El número de WhatsApp no puede superar 25 caracteres.",
+        },
+    )
     whatsapp_message = serializers.CharField(required=False, max_length=300, allow_blank=True)
 
     def validate_whatsapp_number(self, value: str) -> str:
@@ -80,8 +90,20 @@ class AdminLegalDocumentSerializer(serializers.ModelSerializer):
 
 
 class AdminLegalDocumentUpdateSerializer(serializers.Serializer):
-    title = serializers.CharField(required=False, max_length=160, trim_whitespace=False)
-    content = serializers.CharField(required=False, trim_whitespace=False)
+    title = serializers.CharField(
+        required=False,
+        max_length=160,
+        trim_whitespace=False,
+        error_messages={
+            "blank": "El título no puede estar vacío.",
+            "max_length": "El título no puede superar 160 caracteres.",
+        },
+    )
+    content = serializers.CharField(
+        required=False,
+        trim_whitespace=False,
+        error_messages={"blank": "El contenido no puede estar vacío."},
+    )
 
     def validate_title(self, value: str) -> str:
         cleaned = value.strip()

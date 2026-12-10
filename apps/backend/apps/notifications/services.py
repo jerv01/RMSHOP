@@ -11,7 +11,6 @@ from django.db import transaction
 from django.db.models import Q
 from django.template.loader import render_to_string
 from django.utils import timezone
-from django.utils.html import escape
 
 from apps.orders.models import Order, OrderStatus
 from apps.users.models import User
@@ -46,11 +45,9 @@ def _welcome_message(user: User) -> EmailMultiAlternatives:
         "Si no creaste esta cuenta, ignora este mensaje.\n\n"
         "El equipo de RM Shop"
     )
-    html = (
-        f"<p>Hola, {escape(name)}.</p>"
-        f"<p>Tu cuenta en RM Shop fue creada con el correo <strong>{escape(user.email)}</strong>."
-        f'</p><p><a href="{escape(login_url)}">Inicia sesión y compra</a></p>'
-        "<p>Si no creaste esta cuenta, ignora este mensaje.</p><p>El equipo de RM Shop</p>"
+    html = render_to_string(
+        "emails/welcome.html",
+        {"name": name, "email": user.email, "login_url": login_url},
     )
     message = EmailMultiAlternatives(
         subject="Tu cuenta en RM Shop fue creada",

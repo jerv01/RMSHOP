@@ -336,3 +336,19 @@ def test_event_mapping():
         services.order_event_for(from_status="pending_payment", to_status="cancelled")
         == E.ORDER_CANCELLED
     )
+
+
+def test_order_email_html_meets_wcag_semantics_font_size_and_contrast(
+    commit, customer, pending_order
+):
+    with commit():
+        approve_order_payment(order=pending_order)
+
+    html = mail.outbox[0].alternatives[0][0]
+    assert '<html lang="es">' in html
+    assert '<meta charset="utf-8"' in html
+    assert "font-size:16px" in html
+    assert "#595959" in html
+    assert "#767677" not in html
+    assert '<th scope="col">' in html
+    assert '<table width="100%" cellpadding="6"' in html

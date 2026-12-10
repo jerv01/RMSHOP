@@ -1,8 +1,12 @@
+from collections.abc import Mapping
+
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
+from apps.core.exceptions import ApiError
 from apps.orders.models import Order, OrderItem, OrderStatus, OrderStatusHistory
 from apps.orders.services import MANUAL_ADMIN_STATUSES
+from apps.shipping.services import get_zone_for_municipality
 from apps.users.models import User
 
 
@@ -11,21 +15,38 @@ class CheckoutInputSerializer(serializers.Serializer):
 
     municipality = serializers.CharField(
         max_length=100,
-        error_messages={"blank": "Selecciona un municipio de entrega."},
+        error_messages={
+            "required": "Selecciona un municipio de entrega.",
+            "blank": "Selecciona un municipio de entrega.",
+            "max_length": "El nombre del municipio es demasiado largo.",
+        },
     )
     address_line = serializers.CharField(
         max_length=255,
         trim_whitespace=True,
         error_messages={
+            "required": "Ingresa la dirección de entrega.",
             "blank": "Ingresa la dirección de entrega.",
             "max_length": "La dirección no puede superar 255 caracteres.",
         },
     )
-    recipient_name = serializers.CharField(max_length=120)
+    recipient_name = serializers.CharField(
+        max_length=120,
+        error_messages={
+            "required": "Ingresa el nombre de quien recibe el pedido.",
+            "blank": "Ingresa el nombre de quien recibe el pedido.",
+            "max_length": "El nombre de quien recibe no puede superar 120 caracteres.",
+        },
+    )
     phone = serializers.RegexField(
         regex=r"^\+?[0-9 ]{7,20}$",
         max_length=20,
-        error_messages={"invalid": "Ingresa un teléfono válido (solo números)."},
+        error_messages={
+            "required": "Ingresa un teléfono de contacto.",
+            "blank": "Ingresa un teléfono de contacto.",
+            "max_length": "El teléfono no puede superar 20 caracteres.",
+            "invalid": "Ingresa un teléfono válido (solo números).",
+        },
     )
 
     def validate_address_line(self, value: str) -> str:
@@ -34,6 +55,39 @@ class CheckoutInputSerializer(serializers.Serializer):
         if not value:
             raise serializers.ValidationError("Ingresa la dirección de entrega.")
         return value
+
+    def to_internal_value(self, data):
+        if not isinstance(data, Mapping):
+            return super().to_internal_value(data)
+
+        errors: dict[str, list] = {}
+        ret = None
+        try:
+            ret = super().to_internal_value(data)
+        except serializers.ValidationError as exc:
+            if isinstance(exc.detail, dict):
+                errors = {
+                    key: list(value) if isinstance(value, list) else [value]
+                    for key, value in exc.detail.items()
+                }
+            else:
+                raise
+
+        if "municipality" not in errors:
+            raw_municipality = str(data.get("municipality") or "").strip()
+            if raw_municipality:
+                try:
+                    get_zone_for_municipality(municipality=raw_municipality)
+                except ApiError as exc:
+                    # Conserva municipality_not_covered si es el único fallo;
+                    # si hay más campos inválidos, se reportan todos juntos (AC-HU-63-2).
+                    if not errors:
+                        raise
+                    errors["municipality"] = [str(exc.detail)]
+
+        if errors:
+            raise serializers.ValidationError(errors)
+        return ret
 
 
 class OrderItemSerializer(serializers.ModelSerializer):

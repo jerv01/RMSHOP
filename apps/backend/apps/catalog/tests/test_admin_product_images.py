@@ -184,3 +184,66 @@ def test_permissions_image_endpoints(api_client, customer_client, sample_product
     # Regular customer
     assert customer_client.get(url).status_code == status.HTTP_403_FORBIDDEN
     assert customer_client.post(url).status_code == status.HTTP_403_FORBIDDEN
+
+
+@pytest.mark.django_db
+def test_admin_can_update_image_alt_text_and_blank_falls_back_to_product_name(
+    admin_client, customer_client, api_client, sample_product
+):
+    img = upload_product_image(
+        product_id=sample_product.id,
+        file=_create_test_image("alt.jpg"),
+        alt_text="Vista inicial",
+    )
+    detail_url = f"/api/v1/admin/products/{sample_product.id}/images/{img.id}/"
+
+    assert (
+        api_client.patch(detail_url, {"alt_text": "X"}).status_code == status.HTTP_401_UNAUTHORIZED
+    )
+    assert (
+        customer_client.patch(detail_url, {"alt_text": "X"}).status_code
+        == status.HTTP_403_FORBIDDEN
+    )
+
+    res = admin_client.patch(detail_url, {"alt_text": "Prenda sobre fondo blanco"}, format="json")
+    assert res.status_code == status.HTTP_200_OK
+    assert res.json()["alt_text"] == "Prenda sobre fondo blanco"
+
+    fallback_res = admin_client.patch(detail_url, {"alt_text": "   "}, format="json")
+    assert fallback_res.status_code == status.HTTP_200_OK
+    assert fallback_res.json()["alt_text"] == sample_product.name
+
+
+@pytest.mark.django_db
+def test_admin_missing_image_returns_404_instead_of_500(admin_client, sample_product):
+    res = admin_client.patch(
+        f"/api/v1/admin/products/{sample_product.id}/images/999999/",
+        {"alt_text": "Texto"},
+        format="json",
+    )
+    assert res.status_code == status.HTTP_404_NOT_FOUND
+    assert res.json()["code"] == "not_found"
+
+    del_res = admin_client.delete(f"/api/v1/admin/products/{sample_product.id}/images/999999/")
+    assert del_res.status_code == status.HTTP_404_NOT_FOUND
+
+
+@pytest.mark.django_db
+def test_admin_variant_and_image_report_multiple_invalid_fields_together(
+    admin_client, sample_product
+):
+    variant_res = admin_client.post(
+        f"/api/v1/admin/products/{sample_product.id}/variants/",
+        {"color": "  ", "size": "  ", "stock_quantity": -5},
+        format="json",
+    )
+    assert variant_res.status_code == status.HTTP_400_BAD_REQUEST
+    assert set(variant_res.json()["fields"].keys()) == {"color", "size", "stock_quantity"}
+
+    bulk_res = admin_client.post(
+        f"/api/v1/admin/products/{sample_product.id}/variants/bulk/",
+        {"colors": ["  "], "sizes": ["  "]},
+        format="json",
+    )
+    assert bulk_res.status_code == status.HTTP_400_BAD_REQUEST
+    assert set(bulk_res.json()["fields"].keys()) == {"colors", "sizes"}

@@ -191,7 +191,7 @@ class ProductCollector:
                     "name": product.name,
                     "price": str(product.price),
                     "image_url": image.image.url if image and image.image else None,
-                    "image_alt": image.alt_text if image else product.name,
+                    "image_alt": ((image.alt_text or "").strip() if image else "") or product.name,
                     "variants": [
                         {
                             "id": variant.id,

@@ -183,7 +183,9 @@ def test_network_failure_becomes_clerk_unavailable():
 def test_missing_secret_key_explains_the_configuration(settings):
     settings.CLERK_SECRET_KEY = ""
 
-    with pytest.raises(Exception) as exc:
+    with pytest.raises(ClerkUnavailable.__mro__[1]) as exc:
         clerk_admin.list_administrator_accounts()
 
-    assert "CLERK_SECRET_KEY" in str(exc.value.detail)
+    assert exc.value.default_code == "clerk_not_configured"
+    assert "CLERK_SECRET_KEY" not in str(exc.value.detail)
+    assert ".env" not in str(exc.value.detail)

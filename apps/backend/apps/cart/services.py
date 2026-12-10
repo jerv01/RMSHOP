@@ -276,7 +276,7 @@ def convert_reservation_to_sale(
 
     if variant.stock_quantity < active_res.quantity:
         raise ApiError(
-            detail="Inconsistencia de stock al procesar la venta.",
+            detail="No hay disponibilidad suficiente para completar la compra.",
             code="insufficient_stock",
         )
 
@@ -367,7 +367,7 @@ def convert_cart_to_sale(
         except ObjectDoesNotExist:
             available_stock = get_available_variant_stock(variants[item.variant_id])
             raise ApiError(
-                detail=f"El ítem #{item.id} no posee una reserva activa.",
+                detail=f"La prenda {item.variant} no tiene una reserva activa.",
                 code="reservation_missing",
                 fields={"available_stock": available_stock},
             ) from None
@@ -381,7 +381,7 @@ def convert_cart_to_sale(
         variant = variants[item.variant_id]
         if variant.stock_quantity < res.quantity:
             raise ApiError(
-                detail=f"Inconsistencia de stock al procesar la variante {variant}.",
+                detail=f"No hay disponibilidad suficiente para {variant}.",
                 code="insufficient_stock",
             )
 

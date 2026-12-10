@@ -178,3 +178,15 @@ def test_nonexistent_domain_is_logged_without_retries_or_affecting_others(
     assert [m.to for m in mail.outbox] == [["ok@example.com"]]
     NotificationLog.objects.update(last_attempt_at=timezone.now() - timedelta(minutes=2))
     assert services.retry_failed_notifications() == 0
+
+
+@pytest.mark.django_db
+def test_welcome_email_html_meets_wcag_language_font_size_and_contrast(callbacks):
+    register(callbacks, created_event())
+
+    html = mail.outbox[0].alternatives[0][0]
+    assert '<html lang="es">' in html
+    assert '<meta charset="utf-8"' in html
+    assert "font-size:16px" in html
+    assert "#595959" in html
+    assert "#767677" not in html

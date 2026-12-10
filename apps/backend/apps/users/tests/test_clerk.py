@@ -101,12 +101,18 @@ def test_missing_authorization_header_is_rejected():
 def test_missing_keys_raise_a_configuration_error(settings):
     settings.CLERK_JWT_KEY = ""
 
-    with pytest.raises(ClerkNotConfigured, match="CLERK_SECRET_KEY"):
+    with pytest.raises(ClerkNotConfigured) as exc:
         verify(request_with(make_token()))
+
+    assert "CLERK_SECRET_KEY" not in str(exc.value.detail)
+    assert ".env" not in str(exc.value.detail)
 
 
 def test_missing_authorized_parties_raise_a_configuration_error(settings):
     settings.CLERK_AUTHORIZED_PARTIES = []
 
-    with pytest.raises(ClerkNotConfigured, match="CLERK_AUTHORIZED_PARTIES"):
+    with pytest.raises(ClerkNotConfigured) as exc:
         verify(request_with(make_token()))
+
+    assert "CLERK_AUTHORIZED_PARTIES" not in str(exc.value.detail)
+    assert ".env" not in str(exc.value.detail)

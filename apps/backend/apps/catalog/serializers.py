@@ -17,21 +17,60 @@ class CategorySerializer(serializers.ModelSerializer):
 
 
 class ProductCreateSerializer(serializers.Serializer):
-    name = serializers.CharField(max_length=255)
-    description = serializers.CharField()
-    price = serializers.DecimalField(max_digits=12, decimal_places=0, min_value=1)
+    name = serializers.CharField(
+        max_length=255,
+        error_messages={
+            "required": "Ingresa el nombre del producto.",
+            "blank": "El nombre del producto no puede estar vacío.",
+            "max_length": "El nombre no puede superar 255 caracteres.",
+        },
+    )
+    description = serializers.CharField(
+        error_messages={
+            "required": "Ingresa la descripción del producto.",
+            "blank": "La descripción no puede estar vacía.",
+        },
+    )
+    price = serializers.DecimalField(
+        max_digits=12,
+        decimal_places=0,
+        min_value=1,
+        error_messages={
+            "required": "Ingresa el precio en pesos colombianos.",
+            "invalid": "Ingresa un precio válido en pesos colombianos.",
+            "min_value": "El precio debe ser mayor a 0.",
+            "max_decimal_places": "El precio en COP no admite centavos.",
+        },
+    )
     previous_price = serializers.DecimalField(
         max_digits=12,
         decimal_places=0,
         min_value=1,
         required=False,
         allow_null=True,
+        error_messages={
+            "invalid": "Ingresa un precio anterior válido en pesos colombianos.",
+            "min_value": "El precio anterior debe ser mayor a 0.",
+            "max_decimal_places": "El precio anterior en COP no admite centavos.",
+        },
     )
-    material = serializers.CharField(max_length=120)
+    material = serializers.CharField(
+        max_length=120,
+        error_messages={
+            "required": "Ingresa el material del producto.",
+            "blank": "El material no puede estar vacío.",
+            "max_length": "El material no puede superar 120 caracteres.",
+        },
+    )
     category_id = serializers.PrimaryKeyRelatedField(
         queryset=Category.objects.all(),
         source="category",
-        error_messages={"does_not_exist": "La categoría seleccionada no existe."},
+        error_messages={
+            "required": "Selecciona una categoría.",
+            "null": "Selecciona una categoría.",
+            "incorrect_type": "Selecciona una categoría válida.",
+            "does_not_exist": "La categoría seleccionada no existe.",
+        },
     )
 
 
@@ -58,13 +97,28 @@ class ProductDetailSerializer(serializers.ModelSerializer):
 
 
 class ProductUpdateSerializer(serializers.Serializer):
-    name = serializers.CharField(max_length=255, required=False)
-    description = serializers.CharField(required=False)
+    name = serializers.CharField(
+        max_length=255,
+        required=False,
+        error_messages={
+            "blank": "El nombre del producto no puede estar vacío.",
+            "max_length": "El nombre no puede superar 255 caracteres.",
+        },
+    )
+    description = serializers.CharField(
+        required=False,
+        error_messages={"blank": "La descripción no puede estar vacía."},
+    )
     price = serializers.DecimalField(
         max_digits=12,
         decimal_places=0,
         min_value=1,
         required=False,
+        error_messages={
+            "invalid": "Ingresa un precio válido en pesos colombianos.",
+            "min_value": "El precio debe ser mayor a 0.",
+            "max_decimal_places": "El precio en COP no admite centavos.",
+        },
     )
     previous_price = serializers.DecimalField(
         max_digits=12,
@@ -72,19 +126,42 @@ class ProductUpdateSerializer(serializers.Serializer):
         min_value=1,
         required=False,
         allow_null=True,
+        error_messages={
+            "invalid": "Ingresa un precio anterior válido en pesos colombianos.",
+            "min_value": "El precio anterior debe ser mayor a 0.",
+            "max_decimal_places": "El precio anterior en COP no admite centavos.",
+        },
     )
-    material = serializers.CharField(max_length=120, required=False)
+    material = serializers.CharField(
+        max_length=120,
+        required=False,
+        error_messages={
+            "blank": "El material no puede estar vacío.",
+            "max_length": "El material no puede superar 120 caracteres.",
+        },
+    )
     category_id = serializers.PrimaryKeyRelatedField(
         queryset=Category.objects.all(),
         source="category",
         required=False,
-        error_messages={"does_not_exist": "La categoría seleccionada no existe."},
+        error_messages={
+            "null": "Selecciona una categoría válida.",
+            "incorrect_type": "Selecciona una categoría válida.",
+            "does_not_exist": "La categoría seleccionada no existe.",
+        },
     )
-    status = serializers.ChoiceField(choices=ProductStatus.choices, required=False)
+    status = serializers.ChoiceField(
+        choices=ProductStatus.choices,
+        required=False,
+        error_messages={
+            "invalid_choice": "Selecciona un estado válido (Borrador, Publicado o Archivado).",
+        },
+    )
 
 
 class ProductImageSerializer(serializers.ModelSerializer):
     image_url = serializers.SerializerMethodField()
+    alt_text = serializers.SerializerMethodField()
 
     class Meta:
         model = ProductImage
@@ -102,11 +179,49 @@ class ProductImageSerializer(serializers.ModelSerializer):
             return obj.image.url
         return None
 
+    @extend_schema_field(serializers.CharField())
+    def get_alt_text(self, obj: ProductImage) -> str:
+        # AC-HU-61-2: respaldo al leer por si una fila quedó sin texto alternativo.
+        cleaned = (obj.alt_text or "").strip()
+        return cleaned or obj.product.name
+
 
 class ProductImageUploadSerializer(serializers.Serializer):
-    image = serializers.FileField()
-    alt_text = serializers.CharField(max_length=255, required=False, allow_blank=True)
-    position = serializers.IntegerField(min_value=1, max_value=3, required=False)
+    image = serializers.FileField(
+        error_messages={
+            "required": "Adjunta una fotografía del producto.",
+            "invalid": "Adjunta un archivo de imagen válido.",
+            "empty": "El archivo de imagen está vacío.",
+        },
+    )
+    alt_text = serializers.CharField(
+        max_length=255,
+        required=False,
+        allow_blank=True,
+        error_messages={"max_length": "El texto alternativo no puede superar 255 caracteres."},
+    )
+    position = serializers.IntegerField(
+        min_value=1,
+        max_value=3,
+        required=False,
+        error_messages={
+            "invalid": "La posición debe ser un número entero entre 1 y 3.",
+            "min_value": "La posición debe estar entre 1 y 3.",
+            "max_value": "La posición debe estar entre 1 y 3.",
+        },
+    )
+
+
+class ProductImageUpdateSerializer(serializers.Serializer):
+    alt_text = serializers.CharField(
+        max_length=255,
+        allow_blank=True,
+        required=True,
+        error_messages={
+            "required": "Envía el texto alternativo de la fotografía.",
+            "max_length": "El texto alternativo no puede superar 255 caracteres.",
+        },
+    )
 
 
 class ProductImageReorderSerializer(serializers.Serializer):
@@ -132,19 +247,55 @@ class ProductVariantSerializer(serializers.ModelSerializer):
 
 
 class ProductVariantCreateSerializer(serializers.Serializer):
-    color = serializers.CharField(max_length=50)
-    size = serializers.CharField(max_length=20)
-    stock_quantity = serializers.IntegerField(min_value=0, default=0, required=False)
+    color = serializers.CharField(
+        max_length=50,
+        error_messages={
+            "required": "Ingresa el color de la variante.",
+            "blank": "El color no puede estar vacío.",
+            "max_length": "El color no puede superar 50 caracteres.",
+        },
+    )
+    size = serializers.CharField(
+        max_length=20,
+        error_messages={
+            "required": "Ingresa la talla de la variante.",
+            "blank": "La talla no puede estar vacía.",
+            "max_length": "La talla no puede superar 20 caracteres.",
+        },
+    )
+    stock_quantity = serializers.IntegerField(
+        min_value=0,
+        default=0,
+        required=False,
+        error_messages={
+            "invalid": "El stock debe ser un número entero válido.",
+            "min_value": "El stock no puede ser negativo.",
+        },
+    )
 
 
 class ProductVariantBulkCreateSerializer(serializers.Serializer):
     colors = serializers.ListField(
-        child=serializers.CharField(max_length=50),
+        child=serializers.CharField(
+            max_length=50,
+            error_messages={"blank": "Cada color debe tener al menos un carácter."},
+        ),
         min_length=1,
+        error_messages={
+            "required": "Debes especificar al menos un color.",
+            "min_length": "Debes especificar al menos un color.",
+        },
     )
     sizes = serializers.ListField(
-        child=serializers.CharField(max_length=20),
+        child=serializers.CharField(
+            max_length=20,
+            error_messages={"blank": "Cada talla debe tener al menos un carácter."},
+        ),
         min_length=1,
+        error_messages={
+            "required": "Debes especificar al menos una talla.",
+            "min_length": "Debes especificar al menos una talla.",
+        },
     )
 
 

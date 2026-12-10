@@ -5,6 +5,7 @@ no de los SDK, para poder simularlos.
 """
 
 import json
+import logging
 from dataclasses import dataclass
 
 from clerk_backend_api.security import authenticate_request
@@ -15,11 +16,15 @@ from svix.webhooks import Webhook, WebhookVerificationError
 
 from apps.core.exceptions import ApiError
 
+logger = logging.getLogger(__name__)
+
 
 class ClerkNotConfigured(ApiError):
     status_code = status.HTTP_503_SERVICE_UNAVAILABLE
     default_code = "clerk_not_configured"
-    default_detail = "Clerk no está configurado."
+    default_detail = (
+        "El servicio de autenticación no está disponible en este momento. Intenta más tarde."
+    )
 
 
 class TokenVerificationFailed(Exception):
@@ -57,13 +62,11 @@ def verify_session_token(request) -> ClerkClaims:
     no hace llamadas de red; si no, el SDK obtiene las claves públicas con CLERK_SECRET_KEY.
     """
     if not settings.CLERK_JWT_KEY and not settings.CLERK_SECRET_KEY:
-        raise ClerkNotConfigured(
-            "Falta CLERK_SECRET_KEY en apps/backend/.env. Consulta docs/clerk-setup.md."
-        )
+        logger.error("Falta CLERK_SECRET_KEY o CLERK_JWT_KEY en la configuración del servidor.")
+        raise ClerkNotConfigured()
     if not settings.CLERK_AUTHORIZED_PARTIES:
-        raise ClerkNotConfigured(
-            "Falta CLERK_AUTHORIZED_PARTIES en apps/backend/.env. Consulta docs/clerk-setup.md."
-        )
+        logger.error("Falta CLERK_AUTHORIZED_PARTIES en la configuración del servidor.")
+        raise ClerkNotConfigured()
 
     authorization = request.headers.get("Authorization", "")
     scheme, _, token = authorization.partition(" ")
@@ -93,9 +96,8 @@ def verify_session_token(request) -> ClerkClaims:
 def verify_webhook(body: bytes, headers) -> dict:
     """Verifica la firma Svix sobre el cuerpo crudo y devuelve el evento ya decodificado."""
     if not settings.CLERK_WEBHOOK_SECRET:
-        raise ClerkNotConfigured(
-            "Falta CLERK_WEBHOOK_SECRET en apps/backend/.env. Consulta docs/clerk-setup.md."
-        )
+        logger.error("Falta CLERK_WEBHOOK_SECRET en la configuración del servidor.")
+        raise ClerkNotConfigured()
     svix_headers = {
         name: headers.get(name, "") for name in ("svix-id", "svix-timestamp", "svix-signature")
     }

@@ -5,6 +5,7 @@ from decimal import Decimal
 from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
 from django.db import transaction
+from django.http import Http404
 from django.utils.text import slugify
 from PIL import Image, ImageOps
 
@@ -210,7 +211,7 @@ def update_product(
     if status is not None:
         if status not in ProductStatus.values:
             errors.setdefault("status", []).append(
-                f"Estado inválido. Opciones válidas: {ProductStatus.values}."
+                "Selecciona un estado válido (Borrador, Publicado o Archivado)."
             )
         else:
             product.status = status
@@ -312,6 +313,7 @@ def upload_product_image(
     if not cleaned_alt:
         cleaned_alt = product.name
 
+    errors: dict[str, list[str]] = {}
     occupied_positions = set(product.images.values_list("position", flat=True))
     if position is None:
         for slot in range(1, 4):
@@ -320,13 +322,24 @@ def upload_product_image(
                 break
     else:
         if position < 1 or position > 3:
-            raise ValidationError({"position": ["La posición debe estar entre 1 y 3."]})
-        if position in occupied_positions:
-            raise ValidationError(
-                {"position": [f"La posición {position} ya está ocupada por otra imagen."]}
+            errors.setdefault("position", []).append("La posición debe estar entre 1 y 3.")
+        elif position in occupied_positions:
+            errors.setdefault("position", []).append(
+                f"La posición {position} ya está ocupada por otra imagen."
             )
 
-    processed_file = process_image(file)
+    processed_file = None
+    try:
+        processed_file = process_image(file)
+    except ValidationError as exc:
+        if hasattr(exc, "message_dict"):
+            for field, msgs in exc.message_dict.items():
+                errors.setdefault(field, []).extend(msgs)
+        else:
+            errors.setdefault("image", []).extend(exc.messages)
+
+    if errors:
+        raise ValidationError(errors)
 
     product_image = ProductImage(
         product=product,
@@ -338,10 +351,33 @@ def upload_product_image(
 
 
 @transaction.atomic
+def update_product_image_alt_text(
+    *,
+    product_id: int,
+    image_id: int,
+    alt_text: str,
+) -> ProductImage:
+    """Actualiza el texto alternativo de una fotografía existente (HU-61)."""
+    product = Product.objects.select_for_update().get(pk=product_id)
+    try:
+        image = product.images.select_for_update().get(pk=image_id)
+    except ProductImage.DoesNotExist as exc:
+        raise Http404("La fotografía solicitada no existe.") from exc
+
+    cleaned_alt = (alt_text or "").strip() or product.name
+    image.alt_text = cleaned_alt
+    image.save(update_fields=["alt_text"])
+    return image
+
+
+@transaction.atomic
 def delete_product_image(*, product_id: int, image_id: int) -> None:
     """Elimina una imagen de la BD, purga el archivo del storage y recompacta posiciones."""
     product = Product.objects.select_for_update().get(pk=product_id)
-    image = product.images.select_for_update().get(pk=image_id)
+    try:
+        image = product.images.select_for_update().get(pk=image_id)
+    except ProductImage.DoesNotExist as exc:
+        raise Http404("La fotografía solicitada no existe.") from exc
 
     if image.image:
         image.image.delete(save=False)
@@ -385,12 +421,15 @@ def reorder_product_images(*, product_id: int, image_ids: list[int]) -> list[Pro
 
 
 def _normalize_variant_attributes(color: str, size: str) -> tuple[str, str]:
+    errors: dict[str, list[str]] = {}
     cleaned_color = (color or "").strip().title()
     cleaned_size = (size or "").strip().upper()
     if not cleaned_color:
-        raise ValidationError({"color": ["El color no puede estar vacío."]})
+        errors.setdefault("color", []).append("El color no puede estar vacío.")
     if not cleaned_size:
-        raise ValidationError({"size": ["La talla no puede estar vacía."]})
+        errors.setdefault("size", []).append("La talla no puede estar vacía.")
+    if errors:
+        raise ValidationError(errors)
     return cleaned_color, cleaned_size
 
 
@@ -404,25 +443,32 @@ def create_product_variant(
 ) -> ProductVariant:
     """Crea una variante de producto validando unicidad (AC-HU-36-1, AC-HU-36-2)."""
     product = Product.objects.select_for_update().get(pk=product_id)
-    norm_color, norm_size = _normalize_variant_attributes(color, size)
-
+    errors: dict[str, list[str]] = {}
+    cleaned_color = (color or "").strip().title()
+    cleaned_size = (size or "").strip().upper()
+    if not cleaned_color:
+        errors.setdefault("color", []).append("El color no puede estar vacío.")
+    if not cleaned_size:
+        errors.setdefault("size", []).append("La talla no puede estar vacía.")
     if stock_quantity < 0:
-        raise ValidationError({"stock_quantity": ["El stock no puede ser negativo."]})
+        errors.setdefault("stock_quantity", []).append("El stock no puede ser negativo.")
+    if errors:
+        raise ValidationError(errors)
 
-    if product.variants.filter(color__iexact=norm_color, size__iexact=norm_size).exists():
+    if product.variants.filter(color__iexact=cleaned_color, size__iexact=cleaned_size).exists():
         raise ValidationError(
             {
                 "non_field_errors": [
-                    f"Ya existe una variante con el color '{norm_color}' y "
-                    f"la talla '{norm_size}' para este producto."
+                    f"Ya existe una variante con el color '{cleaned_color}' y "
+                    f"la talla '{cleaned_size}' para este producto."
                 ]
             }
         )
 
     return ProductVariant.objects.create(
         product=product,
-        color=norm_color,
-        size=norm_size,
+        color=cleaned_color,
+        size=cleaned_size,
         stock_quantity=stock_quantity,
     )
 
@@ -436,22 +482,26 @@ def bulk_create_variants(
 ) -> list[ProductVariant]:
     """Genera combinaciones colores x tallas omitiendo las ya existentes sin error."""
     product = Product.objects.select_for_update().get(pk=product_id)
-    if not colors:
-        raise ValidationError({"colors": ["Debes especificar al menos un color."]})
-    if not sizes:
-        raise ValidationError({"sizes": ["Debes especificar al menos una talla."]})
 
     normalized_colors = []
-    for c in colors:
+    for c in colors or []:
         cleaned = (c or "").strip().title()
         if cleaned and cleaned not in normalized_colors:
             normalized_colors.append(cleaned)
 
     normalized_sizes = []
-    for s in sizes:
+    for s in sizes or []:
         cleaned = (s or "").strip().upper()
         if cleaned and cleaned not in normalized_sizes:
             normalized_sizes.append(cleaned)
+
+    errors: dict[str, list[str]] = {}
+    if not normalized_colors:
+        errors.setdefault("colors", []).append("Debes especificar al menos un color.")
+    if not normalized_sizes:
+        errors.setdefault("sizes", []).append("Debes especificar al menos una talla.")
+    if errors:
+        raise ValidationError(errors)
 
     existing_pairs = set(product.variants.values_list("color", "size"))
 
@@ -478,7 +528,10 @@ def bulk_create_variants(
 def delete_product_variant(*, product_id: int, variant_id: int) -> None:
     """Elimina una variante de producto solo si su stock es 0 (AC-HU-36-3)."""
     product = Product.objects.select_for_update().get(pk=product_id)
-    variant = product.variants.select_for_update().get(pk=variant_id)
+    try:
+        variant = product.variants.select_for_update().get(pk=variant_id)
+    except ProductVariant.DoesNotExist as exc:
+        raise Http404("La variante solicitada no existe.") from exc
 
     if variant.stock_quantity > 0:
         raise ValidationError(

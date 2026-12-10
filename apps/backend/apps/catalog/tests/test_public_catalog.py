@@ -6,7 +6,7 @@ from django.utils import timezone
 from rest_framework import status
 
 from apps.cart.models import Cart, CartItem, StockReservation
-from apps.catalog.models import Category, Product, ProductStatus, ProductVariant
+from apps.catalog.models import Category, Product, ProductImage, ProductStatus, ProductVariant
 from apps.users.models import User
 
 
@@ -177,3 +177,35 @@ def test_public_product_detail_reflects_active_reservation_as_out_of_stock(api_c
     assert res_expired.json()["in_stock"] is True
     assert res_expired.json()["variants"][0]["stock_quantity"] == 1
     assert res_expired.json()["variants"][0]["is_available"] is True
+
+
+@pytest.mark.django_db
+def test_public_catalog_image_alt_text_falls_back_to_product_name_on_read(api_client):
+    category = Category.objects.get(slug="camisetas-tops")
+    product = Product.objects.create(
+        name="Buzo Lobo Negro",
+        slug="buzo-lobo-negro",
+        description="Buzo de algodón.",
+        price=Decimal("120000"),
+        material="Algodón",
+        category=category,
+        status=ProductStatus.PUBLISHED,
+    )
+    ProductVariant.objects.create(product=product, color="Negro", size="M", stock_quantity=2)
+    ProductImage.objects.create(
+        product=product, image="products/demo1.webp", alt_text="", position=1
+    )
+    ProductImage.objects.create(
+        product=product,
+        image="products/demo2.webp",
+        alt_text="Buzo negro vista posterior",
+        position=2,
+    )
+
+    res = api_client.get(f"/api/v1/products/{product.slug}")
+    assert res.status_code == status.HTTP_200_OK
+    images = res.json()["images"]
+    assert [img["alt_text"] for img in images] == [
+        "Buzo Lobo Negro",
+        "Buzo negro vista posterior",
+    ]

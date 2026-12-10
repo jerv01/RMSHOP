@@ -1,12 +1,17 @@
 import hmac
 
 from django.conf import settings
+from drf_spectacular.utils import extend_schema
 from rest_framework import exceptions, status
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.users.permissions import IsRMAdmin
+
 from .exceptions import build_error
+from .models import get_site_config
+from .serializers import AdminSiteConfigUpdateSerializer, SiteConfigSerializer
 from .services import is_database_healthy, run_scheduled_tasks
 
 
@@ -36,3 +41,49 @@ class ScheduledTasksView(APIView):
         if not secret or not hmac.compare_digest(secret.encode(), received.encode()):
             raise exceptions.PermissionDenied()
         return Response(run_scheduled_tasks())
+
+
+class PublicSiteConfigView(APIView):
+    """Configuración pública global del sitio (enlace de Instagram de RM, HU-64)."""
+
+    authentication_classes: list = []
+    permission_classes = [AllowAny]
+
+    @extend_schema(responses=SiteConfigSerializer, tags=["Core"])
+    def get(self, request):
+        config = get_site_config()
+        return Response(
+            SiteConfigSerializer(config).data,
+            headers={"Cache-Control": "public, max-age=300"},
+        )
+
+
+class AdminSiteConfigView(APIView):
+    """Consulta y actualización de la configuración pública del sitio por un admin (HU-64)."""
+
+    permission_classes = [IsRMAdmin]
+
+    @extend_schema(responses=SiteConfigSerializer, tags=["Admin Core"])
+    def get(self, request):
+        config = get_site_config()
+        return Response(
+            SiteConfigSerializer(config).data,
+            headers={"Cache-Control": "no-store"},
+        )
+
+    @extend_schema(
+        request=AdminSiteConfigUpdateSerializer,
+        responses=SiteConfigSerializer,
+        tags=["Admin Core"],
+    )
+    def patch(self, request):
+        config = get_site_config()
+        serializer = AdminSiteConfigUpdateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        config.instagram_url = serializer.validated_data["instagram_url"]
+        config.updated_by = request.user
+        config.save()
+        return Response(
+            SiteConfigSerializer(config).data,
+            headers={"Cache-Control": "no-store"},
+        )

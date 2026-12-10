@@ -149,3 +149,21 @@ def test_unknown_tool_is_not_executed(api_client, verify_token, fake_gemini):
     api_client.post(URL, {"message": "Agrégalo"}, format="json", **AUTH)
 
     assert "no existe" in _tool_response(fake_gemini, 1)["error"]
+
+
+@pytest.mark.django_db
+def test_product_cards_fall_back_to_product_name_when_image_alt_is_blank(catalog):
+    from apps.catalog.models import ProductImage
+    from apps.chatbot.tools import ProductCollector, get_availability
+
+    product = catalog["buzo"]
+    ProductImage.objects.create(
+        product=product, image="products/demo.webp", alt_text="", position=1
+    )
+
+    collector = ProductCollector()
+    get_availability(collector=collector, product="buzo")
+    cards = collector.as_cards()
+
+    assert len(cards) == 1
+    assert cards[0]["image_alt"] == product.name

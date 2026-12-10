@@ -63,9 +63,8 @@ class InvitationAlreadyExists(Exception):
 
 def _client() -> Clerk:
     if not settings.CLERK_SECRET_KEY:
-        raise ClerkNotConfigured(
-            "Falta CLERK_SECRET_KEY en apps/backend/.env. Consulta docs/clerk-setup.md."
-        )
+        logger.error("Falta CLERK_SECRET_KEY en la configuración del servidor.")
+        raise ClerkNotConfigured()
     return Clerk(
         bearer_auth=settings.CLERK_SECRET_KEY, retry_config=_RETRY, timeout_ms=REQUEST_TIMEOUT_MS
     )

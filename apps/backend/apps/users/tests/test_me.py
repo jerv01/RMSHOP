@@ -87,5 +87,6 @@ def test_me_without_clerk_keys_explains_the_configuration(api_client, settings):
     assert response.status_code == 503
     body = response.json()
     assert body["code"] == "clerk_not_configured"
-    assert "CLERK_SECRET_KEY" in body["message"]
-    assert "docs/clerk-setup.md" in body["message"]
+    assert "CLERK_SECRET_KEY" not in body["message"]
+    assert ".env" not in body["message"]
+    assert "docs/clerk-setup.md" not in body["message"]
