@@ -11,6 +11,7 @@ import { ProductDetailPage } from "@/features/catalog/ProductDetailPage";
 import { OrderResultPage } from "@/features/orders/OrderResultPage";
 import { OrdersListPage } from "@/features/orders/OrdersListPage";
 import { DataPolicyPage } from "@/features/legal/DataPolicyPage";
+import { TermsPage, WarrantyPage } from "@/features/legal/LegalDocumentPage";
 import { AdminLayout } from "./layouts/AdminLayout";
 import { StoreLayout } from "./layouts/StoreLayout";
 import { HomePage } from "./pages/HomePage";
@@ -36,6 +37,8 @@ export const router = createBrowserRouter([
       { path: "/login/*", element: <Navigate to="/ingresar" replace /> },
       { path: "/registro/*", element: <SignUpPage /> },
       { path: "/datos-personales", element: <DataPolicyPage /> },
+      { path: "/terminos", element: <TermsPage /> },
+      { path: "/garantias", element: <WarrantyPage /> },
       { path: "*", element: <NotFoundPage /> },
     ],
   },
@@ -92,6 +95,12 @@ export const router = createBrowserRouter([
             path: "/admin/pedidos/:numero",
             lazy: async () => ({
               Component: (await import("@/features/admin/orders/OrderDetailPage")).OrderDetailPage,
+            }),
+          },
+          {
+            path: "/admin/legal",
+            lazy: async () => ({
+              Component: (await import("@/features/admin/legal/LegalAdminPage")).LegalAdminPage,
             }),
           },
         ],

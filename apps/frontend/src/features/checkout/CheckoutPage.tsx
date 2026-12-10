@@ -370,6 +370,28 @@ export function CheckoutPage() {
               <dd aria-label="Total a pagar">{formatCOP(total)}</dd>
             </div>
           </dl>
+
+          <p className="border-t border-border pt-3 text-xs leading-relaxed text-muted">
+            Consulta nuestros{" "}
+            <Link
+              to="/terminos"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-foreground underline underline-offset-4"
+            >
+              Términos y condiciones
+            </Link>{" "}
+            y la{" "}
+            <Link
+              to="/garantias"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-foreground underline underline-offset-4"
+            >
+              Política de garantías
+            </Link>{" "}
+            antes de finalizar tu compra.
+          </p>
         </aside>
       </div>
     </section>
