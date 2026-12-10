@@ -6,7 +6,7 @@ import { BrandLogo } from "@/shared/ui/BrandLogo";
 
 export function StoreLayout() {
   return (
-    <div className="min-h-screen overflow-x-hidden bg-background text-foreground">
+    <div className="flex min-h-screen flex-col overflow-x-hidden bg-background text-foreground">
       {/* Barra de anuncio superior monocromática */}
       <div
         role="region"
@@ -49,9 +49,42 @@ export function StoreLayout() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
         <Outlet />
       </main>
+
+      <footer className="border-t border-border bg-surface-alt">
+        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <div className="space-y-1">
+            <p className="text-xs font-semibold uppercase tracking-wider text-foreground">
+              RM Shop · Valle del Cauca
+            </p>
+            <p className="text-xs text-muted">
+              Moda urbana local · Cali, Palmira, Jamundí y Yumbo
+            </p>
+          </div>
+          <nav aria-label="Información legal" className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <Link
+              to="/datos-personales"
+              className="inline-flex min-h-11 items-center text-xs font-medium text-foreground underline underline-offset-4 hover:text-muted"
+            >
+              Tratamiento de datos
+            </Link>
+            <Link
+              to="/terminos"
+              className="inline-flex min-h-11 items-center text-xs font-medium text-foreground underline underline-offset-4 hover:text-muted"
+            >
+              Términos y condiciones
+            </Link>
+            <Link
+              to="/garantias"
+              className="inline-flex min-h-11 items-center text-xs font-medium text-foreground underline underline-offset-4 hover:text-muted"
+            >
+              Política de garantías
+            </Link>
+          </nav>
+        </div>
+      </footer>
 
       <ChatWidget />
     </div>

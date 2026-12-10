@@ -10,6 +10,7 @@ const links = [
   { to: "/admin/inventario", label: "Inventario" },
   { to: "/admin/pedidos", label: "Pedidos" },
   { to: "/admin/administradores", label: "Administradores" },
+  { to: "/admin/legal", label: "Legales" },
 ];
 
 export function AdminLayout() {

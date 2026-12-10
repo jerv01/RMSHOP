@@ -39,6 +39,10 @@ const fieldLabels: Record<string, string> = {
   zip_code: "Código postal",
   street_number: "Nomenclatura / número",
   neighborhood: "Barrio",
+  title: "Título",
+  content: "Contenido",
+  whatsapp_number: "Número de WhatsApp",
+  whatsapp_message: "Mensaje de WhatsApp",
   non_field_errors: "Validación",
 };
 

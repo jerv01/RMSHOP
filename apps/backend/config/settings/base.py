@@ -54,6 +54,7 @@ INSTALLED_APPS = [
     "apps.orders",
     "apps.payments",
     "apps.chatbot",
+    "apps.legal",
 ]
 
 AUTH_USER_MODEL = "users.User"
