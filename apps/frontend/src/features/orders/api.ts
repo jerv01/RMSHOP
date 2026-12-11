@@ -16,6 +16,11 @@ import type {
 /** Traduce cualquier código de error de checkout/pagos a un mensaje claro en español (HU-60). */
 export function formatPaymentErrorMessage(error: unknown): string {
   if (error instanceof ApiError) {
+    if (
+      error.status >= 500 &&
+      !["payment_gateway_unavailable", "payment_gateway_not_configured"].includes(error.code)
+    )
+      return "No se pudo procesar la solicitud. Intenta de nuevo.";
     switch (error.code) {
       case "only_debit_allowed":
         return "Solo se aceptan tarjetas débito. Intenta con una tarjeta débito Visa o Mastercard.";
@@ -46,9 +51,6 @@ export function formatPaymentErrorMessage(error: unknown): string {
       default:
         return error.message || "No se pudo procesar la solicitud. Intenta de nuevo.";
     }
-  }
-  if (error instanceof Error && error.message) {
-    return error.message;
   }
   return "Ocurrió un error inesperado al procesar el pago. Intenta de nuevo.";
 }

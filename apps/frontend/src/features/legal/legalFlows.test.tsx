@@ -150,7 +150,9 @@ describe("HU-55, HU-56, HU-57 y HU-58: páginas legales y postventa", () => {
 
   it("muestra error con botón Reintentar y recupera la página al reintentar", async () => {
     fetchMock
-      .mockResolvedValueOnce(jsonResponse({ code: "internal_error", message: "Falla temporal." }, 500))
+      .mockResolvedValueOnce(
+        jsonResponse({ code: "internal_error", message: "Falla temporal." }, 500),
+      )
       .mockResolvedValueOnce(jsonResponse(DOCUMENTS.terminos));
 
     renderWithRouter(
@@ -160,7 +162,9 @@ describe("HU-55, HU-56, HU-57 y HU-58: páginas legales y postventa", () => {
       ["/terminos"],
     );
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Falla temporal.");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "No se pudo completar la operación. Intenta de nuevo.",
+    );
     fireEvent.click(screen.getByRole("button", { name: "Reintentar" }));
 
     expect(await screen.findByText(/Última actualización:/)).toBeInTheDocument();
@@ -323,5 +327,27 @@ describe("HU-55, HU-56, HU-57 y HU-58: páginas legales y postventa", () => {
         screen.getByText(/Contacto de postventa guardado \(\+57 320 555 1234\)/),
       ).toBeInTheDocument();
     });
+  });
+
+  it("HU-63: vincula los errores simultáneos de título y contenido sin guardar", async () => {
+    authState.isSignedIn = true;
+    authState.userId = "admin-1";
+    fetchMock.mockResolvedValue(
+      jsonResponse({ documents: [DOCUMENTS.terminos], post_sale_contact: CONTACT }),
+    );
+    renderWithRouter(<LegalAdminPage />);
+    const title = await screen.findByRole("textbox", { name: "Título del documento" });
+    const content = screen.getByRole("textbox", { name: /Contenido/ });
+    fireEvent.change(title, { target: { value: "   " } });
+    fireEvent.change(content, { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar documento" }));
+    for (const control of [title, content]) {
+      expect(control).toHaveAttribute("aria-invalid", "true");
+      expect(document.getElementById(control.getAttribute("aria-describedby")!)).toHaveAttribute(
+        "role",
+        "alert",
+      );
+    }
+    expect(fetchMock.mock.calls.some(([, options]) => options?.method === "PATCH")).toBe(false);
   });
 });

@@ -9,7 +9,7 @@ export function AdminSignInPage() {
         <h1 className="mt-4 text-2xl font-bold tracking-tight text-foreground">
           Panel de administración
         </h1>
-        <p className="mt-1 text-sm text-muted">
+        <p className="mt-1 text-base text-muted">
           Exclusivo para cuentas autorizadas de administración de RM Shop.
         </p>
       </div>

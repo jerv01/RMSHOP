@@ -157,9 +157,14 @@ describe("HU-13: agregar variantes al carrito", () => {
   it("envía la combinación exacta con cantidad 1 y token, muestra éxito y confirma el ítem mediante GET", async () => {
     const { client } = renderStore();
     await screen.findByRole("heading", { name: product.name });
-    await userEvent.click(screen.getByRole("button", { name: "Blanco" }));
-    await userEvent.click(screen.getByRole("button", { name: "L" }));
-    await userEvent.click(screen.getByRole("button", { name: "Agregar al carrito" }));
+    const user = userEvent.setup();
+    for (const name of ["Blanco", "L", "Agregar al carrito"]) {
+      const button = screen.getByRole("button", { name });
+      for (let count = 0; count < 40 && document.activeElement !== button; count++)
+        await user.tab();
+      expect(button).toHaveFocus();
+      await user.keyboard("{Enter}");
+    }
 
     expect(await screen.findByText("Producto agregado al carrito")).toBeInTheDocument();
     expect(screen.getByLabelText("Artículos en el carrito")).toHaveTextContent("Carrito: 1");

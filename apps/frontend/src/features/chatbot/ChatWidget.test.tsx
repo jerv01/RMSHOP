@@ -239,6 +239,7 @@ describe("HU-50: chatbot solo con sesión", () => {
     await userEvent.keyboard("{Escape}");
 
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Abrir asistente de RM Shop" })).toHaveFocus();
   });
 });
 

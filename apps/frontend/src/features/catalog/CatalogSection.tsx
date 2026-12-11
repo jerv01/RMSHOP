@@ -157,7 +157,9 @@ export function CatalogSection() {
               );
               const primaryImage = sortedImages[0];
               const imgSrc = resolveCatalogImageUrl(primaryImage?.image_url) ?? wolfLogoUrl;
-              const imgAlt = primaryImage?.alt_text?.trim() || product.name;
+              const imgAlt = primaryImage?.image_url
+                ? primaryImage.alt_text?.trim() || product.name
+                : "";
               const inStock = isProductInStock(product);
               const discounted = hasValidDiscount(product.price, product.previous_price);
 
@@ -166,7 +168,7 @@ export function CatalogSection() {
                   <article className="group flex w-full flex-col rounded-[2px] border border-border bg-background transition-colors hover:border-border-strong">
                     <Link
                       to={`/producto/${product.slug}`}
-                      aria-label={`Ver detalle de ${product.name}`}
+                      aria-labelledby={`product-${product.slug}`}
                       className="flex flex-1 flex-col"
                     >
                       <div className="relative aspect-4/5 w-full overflow-hidden border-b border-border bg-surface">
@@ -202,8 +204,11 @@ export function CatalogSection() {
                           <p className="text-xs font-medium uppercase tracking-wider text-muted">
                             {product.category?.name}
                           </p>
-                          <h3 className="mt-1 text-base font-bold text-foreground">
-                            {product.name}
+                          <h3
+                            id={`product-${product.slug}`}
+                            className="mt-1 text-base font-bold text-foreground"
+                          >
+                            <span className="sr-only">Ver detalle de</span> {product.name}
                           </h3>
                         </div>
 

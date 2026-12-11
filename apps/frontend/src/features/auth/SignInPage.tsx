@@ -8,7 +8,7 @@ export function SignInPage() {
       <div className="mb-6 flex flex-col items-center text-center">
         <BrandLogo size="lg" />
         <h1 className="mt-4 text-2xl font-bold tracking-tight text-foreground">Iniciar sesión</h1>
-        <p className="mt-1 text-sm text-muted">
+        <p className="mt-1 text-base text-muted">
           Ingresa con tu correo y contraseña para acceder a tu cuenta.
         </p>
       </div>

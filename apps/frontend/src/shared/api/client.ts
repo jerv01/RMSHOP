@@ -29,7 +29,12 @@ export class ApiError extends Error {
     if (typeof body === "object" && body !== null) {
       const { code, message, fields } = body as Record<string, unknown>;
       if (typeof code === "string" && typeof message === "string") {
-        return new ApiError(response.status, code, message, normalizeFields(fields));
+        return new ApiError(
+          response.status,
+          code,
+          response.status >= 500 ? "Ocurrió un error inesperado. Intenta de nuevo." : message,
+          response.status >= 500 ? {} : normalizeFields(fields),
+        );
       }
     }
     return new ApiError(

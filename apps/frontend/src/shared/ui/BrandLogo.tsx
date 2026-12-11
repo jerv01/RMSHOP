@@ -18,7 +18,7 @@ export function BrandLogo({ subtitle, size = "md" }: BrandLogoProps) {
     <span className="inline-flex items-center gap-3">
       <img
         src={wolfLogoUrl}
-        alt="Logotipo de RM Shop"
+        alt=""
         width={40}
         height={40}
         className={`${sizeClasses[size]} rounded-[2px] border border-border object-contain bg-background`}

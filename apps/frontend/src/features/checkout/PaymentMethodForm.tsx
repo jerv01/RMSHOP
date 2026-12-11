@@ -1,8 +1,9 @@
 import { CardPayment, initMercadoPago } from "@mercadopago/sdk-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { usePseBanks } from "@/features/orders/api";
 import type { PaymentMethodCode, StartPaymentInput } from "@/features/orders/types";
 import { env } from "@/shared/lib/env";
+import { useFieldErrors, type FormErrors } from "@/shared/ui/useFieldErrors";
 import { formatCOP } from "@/shared/lib/formatCOP";
 
 const DEBIT_METHOD_IDS = new Set(["debvisa", "debmaster"]);
@@ -25,13 +26,13 @@ const BRICK_CUSTOMIZATION = {
       customVariables: {
         baseColor: "#000000",
         textPrimaryColor: "#000000",
-        textSecondaryColor: "#767677",
+        textSecondaryColor: "#626264",
         inputBackgroundColor: "#FFFFFF",
         formBackgroundColor: "#FFFFFF",
         borderRadiusSmall: "2px",
         borderRadiusMedium: "2px",
         borderRadiusLarge: "2px",
-        errorColor: "#E4002B",
+        errorColor: "#c90026",
       },
     },
   },
@@ -68,6 +69,9 @@ export interface PaymentMethodFormProps {
   mercadopagoPublicKey?: string;
   busy: boolean;
   submitLabel?: string;
+  onValidate?: () => boolean;
+  serverFieldErrors?: FormErrors;
+  onFieldChange?: (name: string) => void;
   onSubmit: (payload: StartPaymentInput) => void | Promise<void>;
 }
 
@@ -79,7 +83,12 @@ export function PaymentMethodForm({
   busy,
   submitLabel,
   onSubmit,
+  onValidate,
+  serverFieldErrors = {},
+  onFieldChange,
 }: PaymentMethodFormProps) {
+  const fields = useFieldErrors();
+  const radioName = useId();
   const [method, setMethod] = useState<PaymentMethodCode>("debit_card");
 
   // Campos de PSE (HU-20)
@@ -87,10 +96,10 @@ export function PaymentMethodForm({
   const [entityType, setEntityType] = useState<"individual" | "association">("individual");
   const [docType, setDocType] = useState<string>("CC");
   const [docNumber, setDocNumber] = useState<string>("");
-  const [pseFirstName, setPseFirstName] = useState<string>("");
-  const [pseLastName, setPseLastName] = useState<string>("");
+  const [pseFirstName, setPseFirstName] = useState<string | null>(null);
+  const [pseLastName, setPseLastName] = useState<string | null>(null);
   const [pseAreaCode, setPseAreaCode] = useState<string>("57");
-  const [psePhone, setPsePhone] = useState<string>("");
+  const [psePhone, setPsePhone] = useState<string | null>(null);
   const [zipCode, setZipCode] = useState<string>("760001");
   const [streetNumber, setStreetNumber] = useState<string>("10-20");
   const [neighborhood, setNeighborhood] = useState<string>("Centro");
@@ -135,9 +144,11 @@ export function PaymentMethodForm({
   }, [normalizedAmount]);
 
   const defaultSplit = splitFullName(defaultHolderName);
-  const effectivePseFirstName = pseFirstName || defaultSplit.firstName;
-  const effectivePseLastName = pseLastName || defaultSplit.lastName;
-  const effectivePsePhone = psePhone || defaultPhone.replace(/\D/g, "").slice(-10);
+  const effectivePseFirstName =
+    pseFirstName ?? (defaultHolderName.trim() ? defaultSplit.firstName : "");
+  const effectivePseLastName =
+    pseLastName ?? (defaultHolderName.trim() ? defaultSplit.lastName : "");
+  const effectivePsePhone = psePhone ?? defaultPhone.replace(/\D/g, "").slice(-10);
 
   const pseBanksQuery = usePseBanks(method === "pse");
   const banks = pseBanksQuery.data ?? [];
@@ -227,31 +238,25 @@ export function PaymentMethodForm({
     if (busy) return;
     setValidationError(null);
 
-    if (!selectedBankId) {
-      setValidationError("Selecciona tu entidad bancaria para continuar con PSE.");
-      return;
-    }
-    if (!effectivePseFirstName.trim() || !effectivePseLastName.trim()) {
-      setValidationError("Ingresa el nombre y apellido del titular de la cuenta bancaria.");
-      return;
-    }
-    if (!docNumber.trim() || !/^\d{5,20}$/.test(docNumber.trim())) {
-      setValidationError("Ingresa un número de documento válido (solo números).");
-      return;
-    }
+    const errors: FormErrors = {};
+    if (!selectedBankId)
+      errors.financial_institution = "Selecciona tu entidad bancaria para continuar con PSE.";
+    if (!effectivePseFirstName.trim()) errors.first_name = "Ingresa el nombre del titular.";
+    if (!effectivePseLastName.trim()) errors.last_name = "Ingresa el apellido del titular.";
+    if (!/^\d{5,20}$/.test(docNumber.trim()))
+      errors.identification_number = "Ingresa un número de documento válido (solo números).";
     const cleanPsePhone = effectivePsePhone.replace(/[^\d -]/g, "").trim();
-    if (cleanPsePhone.replace(/\D/g, "").length < 7) {
-      setValidationError("Ingresa un teléfono celular válido para PSE.");
-      return;
-    }
-    if (!/^\d{4,10}$/.test(zipCode.trim())) {
-      setValidationError("Ingresa un código postal válido (por ejemplo 760001).");
-      return;
-    }
-    if (!streetNumber.trim() || !neighborhood.trim()) {
-      setValidationError("Completa la nomenclatura y el barrio del pagador para PSE.");
-      return;
-    }
+    if (!/^[\d -]+$/.test(effectivePsePhone) || cleanPsePhone.replace(/\D/g, "").length < 7)
+      errors.phone_number = "Ingresa un teléfono celular válido para PSE.";
+    if (!/^\d{1,4}$/.test(pseAreaCode.trim()))
+      errors.phone_area_code = "Ingresa un indicativo de país válido (por ejemplo 57).";
+    if (!/^\d{4,10}$/.test(zipCode.trim()))
+      errors.zip_code = "Ingresa un código postal válido (por ejemplo 760001).";
+    if (!streetNumber.trim()) errors.street_number = "Ingresa la nomenclatura del pagador.";
+    if (!neighborhood.trim()) errors.neighborhood = "Ingresa el barrio del pagador.";
+    fields.setErrors(errors);
+    const shippingValid = onValidate?.() ?? true;
+    if (Object.keys(errors).length || !shippingValid) return;
 
     await onSubmit({
       method: "pse",
@@ -269,67 +274,70 @@ export function PaymentMethodForm({
     });
   }
 
+  function fieldProps(name: string) {
+    return {
+      ...fields.accessibility(name),
+      "aria-invalid": Boolean(fields.errors[name] || serverFieldErrors[name]),
+      "aria-describedby": fields.errors[name]
+        ? fields.accessibility(name)["aria-describedby"]
+        : serverFieldErrors[name]
+          ? `${radioName}-${name}`
+          : undefined,
+    };
+  }
+  function fieldError(name: string) {
+    return (
+      fields.fieldError(name) ??
+      (serverFieldErrors[name] ? (
+        <span id={`${radioName}-${name}`} role="alert" className="field-error">
+          {serverFieldErrors[name]}
+        </span>
+      ) : null)
+    );
+  }
+  function changed(name: string) {
+    fields.clearError(name);
+    onFieldChange?.(name);
+  }
+
   return (
     <div className="space-y-6">
       <div className="space-y-3">
         <span className="block text-sm font-semibold uppercase tracking-wider">
           Selecciona tu medio de pago
         </span>
-        <div
-          role="radiogroup"
-          aria-label="Medio de pago"
-          className="grid grid-cols-1 gap-3 sm:grid-cols-2"
-        >
-          <button
-            type="button"
-            role="radio"
-            aria-checked={method === "debit_card"}
-            disabled={busy}
-            onClick={() => {
-              setMethod("debit_card");
-              setValidationError(null);
-            }}
-            className={`flex min-h-11 flex-col items-start justify-center rounded-[2px] border p-4 text-left transition-colors ${
-              method === "debit_card"
-                ? "border-primary bg-primary text-primary-foreground"
-                : "border-border bg-background text-foreground hover:bg-surface-alt"
-            }`}
-          >
-            <span className="text-sm font-bold">Tarjeta débito</span>
-            <span
-              className={`text-xs ${
-                method === "debit_card" ? "text-primary-foreground/80" : "text-muted"
-              }`}
+        <fieldset disabled={busy} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <legend className="sr-only">Medio de pago</legend>
+          {(
+            [
+              ["debit_card", "Tarjeta débito", "Visa o Mastercard débito (sin redirección)"],
+              ["pse", "PSE (Banca en línea / Nequi)", "Transferencia desde tu banco o billetera"],
+            ] as const
+          ).map(([value, label, description]) => (
+            <label
+              key={value}
+              htmlFor={`${radioName}-${value}`}
+              className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-[2px] border p-4 ${method === value ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background text-foreground hover:bg-surface-alt"}`}
             >
-              Visa o Mastercard débito (sin redirección)
-            </span>
-          </button>
-
-          <button
-            type="button"
-            role="radio"
-            aria-checked={method === "pse"}
-            disabled={busy}
-            onClick={() => {
-              setMethod("pse");
-              setValidationError(null);
-            }}
-            className={`flex min-h-11 flex-col items-start justify-center rounded-[2px] border p-4 text-left transition-colors ${
-              method === "pse"
-                ? "border-primary bg-primary text-primary-foreground"
-                : "border-border bg-background text-foreground hover:bg-surface-alt"
-            }`}
-          >
-            <span className="text-sm font-bold">PSE (Banca en línea / Nequi)</span>
-            <span
-              className={`text-xs ${
-                method === "pse" ? "text-primary-foreground/80" : "text-muted"
-              }`}
-            >
-              Transferencia desde tu banco o billetera
-            </span>
-          </button>
-        </div>
+              <input
+                id={`${radioName}-${value}`}
+                type="radio"
+                name={radioName}
+                value={value}
+                checked={method === value}
+                onChange={() => {
+                  setMethod(value);
+                  setValidationError(null);
+                }}
+                className="mt-1 shrink-0"
+              />
+              <span className="text-sm font-bold">
+                {label}
+                <span className="mt-1 block text-xs font-normal">{description}</span>
+              </span>
+            </label>
+          ))}
+        </fieldset>
       </div>
 
       {validationError && (
@@ -379,7 +387,7 @@ export function PaymentMethodForm({
             </p>
           </div>
         ) : (
-          <div aria-busy={busy} className={busy ? "pointer-events-none opacity-60" : ""}>
+          <div aria-busy={busy} inert={busy}>
             <CardPayment
               initialization={brickInitialization}
               customization={BRICK_CUSTOMIZATION}
@@ -443,8 +451,12 @@ export function PaymentMethodForm({
                 <span>Banco o billetera digital (PSE)</span>
                 <select
                   aria-label="Banco o billetera digital (PSE)"
+                  {...fieldProps("financial_institution")}
                   value={selectedBankId}
-                  onChange={(e) => setPseBankId(e.target.value)}
+                  onChange={(e) => {
+                    setPseBankId(e.target.value);
+                    changed("financial_institution");
+                  }}
                 >
                   {banks.length === 0 ? (
                     <option value="">Selecciona un banco</option>
@@ -456,32 +468,43 @@ export function PaymentMethodForm({
                     ))
                   )}
                 </select>
+                {fieldError("financial_institution")}
               </label>
 
               <label className="field">
                 <span>Tipo de persona</span>
                 <select
                   aria-label="Tipo de persona"
+                  {...fieldProps("entity_type")}
                   value={entityType}
-                  onChange={(e) => setEntityType(e.target.value as "individual" | "association")}
+                  onChange={(e) => {
+                    setEntityType(e.target.value as "individual" | "association");
+                    changed("entity_type");
+                  }}
                 >
                   <option value="individual">Persona natural</option>
                   <option value="association">Persona jurídica</option>
                 </select>
+                {fieldError("entity_type")}
               </label>
 
               <label className="field">
                 <span>Tipo de documento</span>
                 <select
                   aria-label="Tipo de documento"
+                  {...fieldProps("identification_type")}
                   value={docType}
-                  onChange={(e) => setDocType(e.target.value)}
+                  onChange={(e) => {
+                    setDocType(e.target.value);
+                    changed("identification_type");
+                  }}
                 >
                   <option value="CC">Cédula de ciudadanía (CC)</option>
                   <option value="CE">Cédula de extranjería (CE)</option>
                   <option value="NIT">NIT</option>
                   <option value="PP">Pasaporte (PP)</option>
                 </select>
+                {fieldError("identification_type")}
               </label>
 
               <label className="field">
@@ -489,9 +512,14 @@ export function PaymentMethodForm({
                 <input
                   type="text"
                   placeholder="Ana"
+                  {...fieldProps("first_name")}
                   value={effectivePseFirstName}
-                  onChange={(e) => setPseFirstName(e.target.value)}
+                  onChange={(e) => {
+                    setPseFirstName(e.target.value);
+                    changed("first_name");
+                  }}
                 />
+                {fieldError("first_name")}
               </label>
 
               <label className="field">
@@ -499,9 +527,14 @@ export function PaymentMethodForm({
                 <input
                   type="text"
                   placeholder="Pérez"
+                  {...fieldProps("last_name")}
                   value={effectivePseLastName}
-                  onChange={(e) => setPseLastName(e.target.value)}
+                  onChange={(e) => {
+                    setPseLastName(e.target.value);
+                    changed("last_name");
+                  }}
                 />
+                {fieldError("last_name")}
               </label>
 
               <label className="field">
@@ -510,9 +543,14 @@ export function PaymentMethodForm({
                   type="text"
                   inputMode="numeric"
                   placeholder="12345678"
+                  {...fieldProps("identification_number")}
                   value={docNumber}
-                  onChange={(e) => setDocNumber(e.target.value)}
+                  onChange={(e) => {
+                    setDocNumber(e.target.value);
+                    changed("identification_number");
+                  }}
                 />
+                {fieldError("identification_number")}
               </label>
 
               <div className="grid grid-cols-3 gap-2">
@@ -521,9 +559,14 @@ export function PaymentMethodForm({
                   <input
                     type="text"
                     inputMode="numeric"
+                    {...fieldProps("phone_area_code")}
                     value={pseAreaCode}
-                    onChange={(e) => setPseAreaCode(e.target.value)}
+                    onChange={(e) => {
+                      setPseAreaCode(e.target.value);
+                      changed("phone_area_code");
+                    }}
                   />
+                  {fieldError("phone_area_code")}
                 </label>
                 <label className="field col-span-2">
                   <span>Teléfono celular</span>
@@ -531,9 +574,14 @@ export function PaymentMethodForm({
                     type="text"
                     inputMode="numeric"
                     placeholder="3001234567"
+                    {...fieldProps("phone_number")}
                     value={effectivePsePhone}
-                    onChange={(e) => setPsePhone(e.target.value)}
+                    onChange={(e) => {
+                      setPsePhone(e.target.value);
+                      changed("phone_number");
+                    }}
                   />
+                  {fieldError("phone_number")}
                 </label>
               </div>
 
@@ -543,9 +591,14 @@ export function PaymentMethodForm({
                   type="text"
                   inputMode="numeric"
                   placeholder="760001"
+                  {...fieldProps("zip_code")}
                   value={zipCode}
-                  onChange={(e) => setZipCode(e.target.value)}
+                  onChange={(e) => {
+                    setZipCode(e.target.value);
+                    changed("zip_code");
+                  }}
                 />
+                {fieldError("zip_code")}
               </label>
 
               <label className="field">
@@ -553,9 +606,14 @@ export function PaymentMethodForm({
                 <input
                   type="text"
                   placeholder="20-30"
+                  {...fieldProps("street_number")}
                   value={streetNumber}
-                  onChange={(e) => setStreetNumber(e.target.value)}
+                  onChange={(e) => {
+                    setStreetNumber(e.target.value);
+                    changed("street_number");
+                  }}
                 />
+                {fieldError("street_number")}
               </label>
 
               <label className="field sm:col-span-2">
@@ -563,9 +621,14 @@ export function PaymentMethodForm({
                 <input
                   type="text"
                   placeholder="Centro"
+                  {...fieldProps("neighborhood")}
                   value={neighborhood}
-                  onChange={(e) => setNeighborhood(e.target.value)}
+                  onChange={(e) => {
+                    setNeighborhood(e.target.value);
+                    changed("neighborhood");
+                  }}
                 />
+                {fieldError("neighborhood")}
               </label>
             </div>
           </fieldset>

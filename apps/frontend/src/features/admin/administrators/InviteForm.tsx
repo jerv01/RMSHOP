@@ -24,7 +24,7 @@ export function InviteForm() {
       reset();
     } catch (error) {
       const message =
-        error instanceof ApiError
+        error instanceof ApiError && error.status < 500
           ? error.message
           : "Ocurrió un error inesperado. Intenta de nuevo.";
       setError("email", { message });
@@ -46,13 +46,13 @@ export function InviteForm() {
           autoComplete="off"
           aria-invalid={error ? true : undefined}
           aria-describedby="admin-email-help admin-email-error"
-          className="min-h-11 min-w-0 flex-1 rounded-[2px] border border-border-strong bg-background px-3.5 py-2 text-sm text-foreground placeholder:text-muted aria-[invalid=true]:border-accent-sale"
+          className="min-h-11 min-w-0 flex-1 rounded-[2px] border border-border-strong bg-background px-3.5 py-2 text-base text-foreground placeholder:text-muted aria-[invalid=true]:border-accent-sale"
           {...register("email")}
         />
         <button
           type="submit"
           disabled={invite.isPending}
-          className="inline-flex min-h-11 items-center justify-center rounded-[2px] bg-primary px-5 py-2 text-sm font-semibold uppercase tracking-wider text-primary-foreground transition-opacity hover:bg-foreground/90 disabled:opacity-60"
+          className="inline-flex min-h-11 items-center justify-center rounded-[2px] bg-primary px-5 py-2 text-sm font-semibold uppercase tracking-wider text-primary-foreground transition-opacity hover:bg-foreground/90 disabled:bg-surface disabled:text-muted"
         >
           {invite.isPending ? "Enviando…" : "Agregar"}
         </button>

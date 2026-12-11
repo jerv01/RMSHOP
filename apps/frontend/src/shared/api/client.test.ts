@@ -11,6 +11,22 @@ function jsonResponse(body: unknown, status: number) {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("ApiError.fromResponse", () => {
+  it("oculta los detalles internos de una respuesta 500 conservando su código", async () => {
+    const error = await ApiError.fromResponse(
+      jsonResponse(
+        {
+          code: "internal_error",
+          message: "Traceback: password=secreto",
+          fields: { phone: ["SQL interno"] },
+        },
+        500,
+      ),
+    );
+    expect(error.code).toBe("internal_error");
+    expect(error.message).toBe("Ocurrió un error inesperado. Intenta de nuevo.");
+    expect(error.fields).toEqual({});
+    expect(error.message).not.toMatch(/Traceback|password|secreto/);
+  });
   it("normaliza el formato {code, message, fields}", async () => {
     const response = jsonResponse(
       { code: "validation_error", message: "Datos no válidos.", fields: { email: ["Requerido"] } },

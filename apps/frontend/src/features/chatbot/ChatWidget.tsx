@@ -1,4 +1,5 @@
 import { useAuth, useClerk } from "@clerk/react";
+import { Dialog } from "radix-ui";
 import { MessageCircle, Send, X } from "lucide-react";
 import {
   type FormEvent,
@@ -46,18 +47,22 @@ export function ChatWidget() {
 
   return (
     <>
-      {open && <ChatPanel id={panelId} onClose={close} />}
-      <button
-        ref={toggleRef}
-        type="button"
-        aria-expanded={open}
-        aria-controls={open ? panelId : undefined}
-        aria-label={open ? "Cerrar asistente de RM Shop" : "Abrir asistente de RM Shop"}
-        onClick={() => (open ? close() : setOpen(true))}
-        className="fixed right-4 bottom-4 z-40 inline-flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-soft transition-colors hover:bg-foreground/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-      >
-        {open ? <X aria-hidden size={24} /> : <MessageCircle aria-hidden size={24} />}
-      </button>
+      <Dialog.Root open={open} onOpenChange={setOpen} modal={false}>
+        <Dialog.Trigger asChild>
+          <button
+            ref={toggleRef}
+            type="button"
+            aria-expanded={open}
+            aria-controls={open ? panelId : undefined}
+            aria-label={open ? "Cerrar asistente de RM Shop" : "Abrir asistente de RM Shop"}
+            onClick={() => (open ? close() : setOpen(true))}
+            className="fixed right-4 bottom-4 z-40 inline-flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-soft transition-colors hover:bg-foreground/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          >
+            {open ? <X aria-hidden size={24} /> : <MessageCircle aria-hidden size={24} />}
+          </button>
+        </Dialog.Trigger>
+        {open && <ChatPanel id={panelId} onClose={close} />}
+      </Dialog.Root>
     </>
   );
 }
@@ -66,27 +71,22 @@ function ChatPanel({ id, onClose }: { id: string; onClose: () => void }) {
   const { isLoaded, isSignedIn } = useAuth();
   const titleId = `${id}-title`;
 
-  // Esc cierra la ventana desde cualquier punto de la página.
-  useEffect(() => {
-    function handleKeyDown(event: globalThis.KeyboardEvent) {
-      if (event.key === "Escape") onClose();
-    }
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [onClose]);
-
   return (
-    <section
+    <Dialog.Content
+      onInteractOutside={(event) => event.preventDefault()}
       id={id}
       role="dialog"
       aria-modal="false"
       aria-labelledby={titleId}
+      aria-describedby={undefined}
       className="fixed right-4 bottom-22 z-40 flex max-h-[min(36rem,calc(100vh-7rem))] w-[min(24rem,calc(100vw-2rem))] flex-col rounded-[2px] border border-border-strong bg-background shadow-soft"
     >
       <header className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
-        <h2 id={titleId} className="text-base font-semibold">
-          Asistente RM Shop
-        </h2>
+        <Dialog.Title asChild>
+          <h2 id={titleId} className="text-base font-semibold">
+            Asistente RM Shop
+          </h2>
+        </Dialog.Title>
         <button
           type="button"
           aria-label="Cerrar asistente"
@@ -103,7 +103,7 @@ function ChatPanel({ id, onClose }: { id: string; onClose: () => void }) {
       ) : (
         <SignInInvitation />
       )}
-    </section>
+    </Dialog.Content>
   );
 }
 
@@ -229,7 +229,7 @@ function ChatConversation() {
   return (
     <>
       <div
-        className="flex-1 space-y-3 overflow-y-auto px-4 py-3 text-sm"
+        className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3 text-base"
         role="log"
         aria-live="polite"
         aria-label="Conversación con el asistente"
@@ -284,7 +284,7 @@ function ChatConversation() {
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={handleKeyDown}
             placeholder={blocked ? LIMIT_MESSAGE : "¿Hay buzo negro talla M?"}
-            className="min-h-11 flex-1 resize-none rounded-[2px] border border-border-strong px-3 py-2 text-sm disabled:bg-surface-alt"
+            className="min-h-11 min-w-0 flex-1 resize-none rounded-[2px] border border-border-strong px-3 py-2 text-base disabled:bg-surface-alt"
           />
           <button
             type="submit"

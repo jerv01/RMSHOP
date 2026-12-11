@@ -2,11 +2,15 @@ import { Link, NavLink, Outlet } from "react-router";
 import { SessionControls } from "@/features/auth/SessionControls";
 import { CartCounter } from "@/features/cart/CartCounter";
 import { ChatWidget } from "@/features/chatbot/ChatWidget";
+import { env } from "@/shared/lib/env";
 import { BrandLogo } from "@/shared/ui/BrandLogo";
 
 export function StoreLayout() {
   return (
     <div className="flex min-h-screen flex-col overflow-x-hidden bg-background text-foreground">
+      <a href="#contenido" className="skip-link">
+        Saltar al contenido
+      </a>
       {/* Barra de anuncio superior monocromática */}
       <div
         role="region"
@@ -49,7 +53,11 @@ export function StoreLayout() {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+      <main
+        id="contenido"
+        tabIndex={-1}
+        className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8"
+      >
         <Outlet />
       </main>
 
@@ -59,11 +67,12 @@ export function StoreLayout() {
             <p className="text-xs font-semibold uppercase tracking-wider text-foreground">
               RM Shop · Valle del Cauca
             </p>
-            <p className="text-xs text-muted">
-              Moda urbana local · Cali, Palmira, Jamundí y Yumbo
-            </p>
+            <p className="text-xs text-muted">Moda urbana local · Cali, Palmira, Jamundí y Yumbo</p>
           </div>
-          <nav aria-label="Información legal" className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <nav
+            aria-label="Información legal"
+            className="flex flex-wrap items-center gap-x-5 gap-y-2"
+          >
             <Link
               to="/datos-personales"
               className="inline-flex min-h-11 items-center text-xs font-medium text-foreground underline underline-offset-4 hover:text-muted"
@@ -82,6 +91,32 @@ export function StoreLayout() {
             >
               Política de garantías
             </Link>
+            {env.instagramUrl && (
+              <a
+                href={env.instagramUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Instagram de RM"
+                className="inline-flex min-h-11 items-center gap-1.5 text-xs font-medium text-foreground underline underline-offset-4 hover:text-muted"
+              >
+                <svg
+                  aria-hidden="true"
+                  focusable="false"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  className="shrink-0"
+                >
+                  <rect x="3" y="3" width="18" height="18" rx="5" />
+                  <circle cx="12" cy="12" r="4" />
+                  <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+                </svg>
+                <span>Instagram</span>
+              </a>
+            )}
           </nav>
         </div>
       </footer>

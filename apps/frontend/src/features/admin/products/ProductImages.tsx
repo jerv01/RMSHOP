@@ -16,7 +16,15 @@ export function validatePhoto(file: File): string | null {
   if (!file.size) return "La imagen está vacía.";
   return null;
 }
-export function ProductImages({ productId, published }: { productId: number; published: boolean }) {
+export function ProductImages({
+  productId,
+  productName,
+  published,
+}: {
+  productId: number;
+  productName: string;
+  published: boolean;
+}) {
   const api = useApi();
   const query = useImages(productId);
   const refresh = useAdminRefresh();
@@ -96,7 +104,7 @@ export function ProductImages({ productId, published }: { productId: number; pub
                   <img
                     className="aspect-[3/4] w-full rounded object-cover bg-surface"
                     src={imageUrl(image.image_url)}
-                    alt={image.alt_text}
+                    alt={image.alt_text?.trim() || productName}
                   />
                 ) : (
                   <p>Imagen no disponible</p>
@@ -172,7 +180,8 @@ export function ProductImages({ productId, published }: { productId: number; pub
                       setValidation(error ?? "");
                       if (!error) setSelection({ file, preview: URL.createObjectURL(file) });
                     }}
-                    aria-describedby="photo-validation"
+                    aria-invalid={Boolean(validation)}
+                    aria-describedby={validation ? "photo-validation" : undefined}
                   />
                 </label>
                 {validation && (
@@ -184,7 +193,7 @@ export function ProductImages({ productId, published }: { productId: number; pub
                   <img
                     src={selection.preview}
                     className="h-48 max-w-full rounded object-contain bg-surface"
-                    alt="Vista previa de la nueva fotografía"
+                    alt={alt.trim() || productName}
                   />
                 )}
                 <label className="field">

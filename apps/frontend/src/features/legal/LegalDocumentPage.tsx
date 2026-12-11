@@ -67,7 +67,7 @@ export function LegalDocumentPage({
             </p>
           </header>
 
-          <div className="mt-5 space-y-4 text-sm leading-relaxed text-foreground">
+          <div className="mt-5 space-y-4 text-base leading-relaxed text-foreground">
             {paragraphs.map((paragraph, index) => (
               <p key={index} className="whitespace-pre-line">
                 {paragraph}
@@ -83,7 +83,7 @@ export function LegalDocumentPage({
               <h2 id="whatsapp-postventa" className="text-lg font-bold text-foreground">
                 Atención de postventa (cambios, garantías y devoluciones)
               </h2>
-              <p className="text-sm leading-relaxed text-foreground">
+              <p className="text-base leading-relaxed text-foreground">
                 Los cambios, garantías, devoluciones y reembolsos se gestionan directamente con la
                 marca por WhatsApp, fuera del sitio web.
               </p>

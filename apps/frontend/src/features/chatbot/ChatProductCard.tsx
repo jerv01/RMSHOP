@@ -24,7 +24,7 @@ export function ChatProductCard({ product }: { product: ChatProduct }) {
   return (
     <article
       aria-label={product.name}
-      className="mt-2 space-y-2 rounded-[2px] border border-border bg-background p-3 text-sm"
+      className="mt-2 space-y-2 rounded-[2px] border border-border bg-background p-3 text-base"
     >
       <div className="flex items-baseline justify-between gap-2">
         <h4 className="font-semibold">{product.name}</h4>

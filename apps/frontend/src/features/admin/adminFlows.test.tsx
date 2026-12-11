@@ -173,6 +173,15 @@ describe("HU-33 y HU-34", () => {
 });
 
 describe("HU-35", () => {
+  it.each(["", "   "])(
+    "HU-61: usa el nombre del producto si falta descripción (%j)",
+    async (alt) => {
+      api.mockResolvedValue([{ ...photo, alt_text: alt }]);
+      setup(<ProductImages productName={product.name} productId={9} published={false} />);
+      expect(await screen.findByRole("img", { name: product.name })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Mover foto 1 antes" })).toHaveAccessibleName();
+    },
+  );
   it("resuelve URLs relativas y valida tamaño y formato", () => {
     expect(imageUrl("/media/photo.webp")).toBe("http://localhost:8000/media/photo.webp");
     expect(imageUrl("https://cdn.example.com/photo.webp")).toBe(
@@ -203,7 +212,7 @@ describe("HU-35", () => {
         static revokeObjectURL = vi.fn();
       },
     );
-    setup(<ProductImages productId={9} published={false} />);
+    setup(<ProductImages productName="Camiseta RM" productId={9} published={false} />);
     await screen.findByText("Este producto todavía no tiene fotografías.");
     const file = new File(["image"], "black.jpg", { type: "image/jpeg" });
     fireEvent.change(screen.getByLabelText("Nueva fotografía"), { target: { files: [file] } });
@@ -219,7 +228,7 @@ describe("HU-35", () => {
   it("reordena usando todos los IDs y respeta la cancelación al eliminar", async () => {
     api.mockResolvedValue([photo, { ...photo, id: 3, position: 2, alt_text: "Dorso" }]);
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
-    setup(<ProductImages productId={9} published={false} />);
+    setup(<ProductImages productName="Camiseta RM" productId={9} published={false} />);
     fireEvent.click(await screen.findByRole("button", { name: "Mover foto 1 después" }));
     await waitFor(() =>
       expect(api).toHaveBeenCalledWith("/admin/products/9/images/reorder", {
@@ -237,6 +246,20 @@ describe("HU-35", () => {
 });
 
 describe("HU-36", () => {
+  it("HU-63: marca color y talla simultáneamente sin crear variantes", async () => {
+    api.mockResolvedValue([]);
+    setup(<ProductVariants productId={9} />);
+    const button = await screen.findByRole("button", { name: "Agregar variante" });
+    fireEvent.click(button);
+    for (const name of ["Color", "Talla"]) {
+      const control = screen.getByRole("textbox", { name: new RegExp(`^${name}\\b`) });
+      expect(control).toHaveAttribute("aria-invalid", "true");
+      const error = document.getElementById(control.getAttribute("aria-describedby")!);
+      expect(error).toHaveAttribute("role", "alert");
+      expect(error).toHaveTextContent(/Ingresa/);
+    }
+    expect(api.mock.calls.some(([, options]) => options?.method === "POST")).toBe(false);
+  });
   it("vuelve a comprobar el historial antes de eliminar una variante", async () => {
     let historyReads = 0;
     api.mockImplementation((path: string) => {
