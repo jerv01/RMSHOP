@@ -160,6 +160,76 @@ beforeEach(() => {
   vi.stubGlobal("fetch", fetchMock);
 });
 
+describe("HU-61 y HU-62b: imágenes y teclado del catálogo", () => {
+  it.each(["", "   "])("usa el nombre cuando alt_text está vacío (%j)", async (alt) => {
+    const product = structuredClone(sampleProducts[0]);
+    product.images![0].alt_text = alt;
+    productsResponse = () => json([product]);
+    renderStore("/");
+    const list = await screen.findByRole("region", { name: "Listado de productos" });
+    expect(within(list).getByRole("img", { name: product.name })).toBeInTheDocument();
+    expect(
+      within(list).getByRole("link", { name: `Ver detalle de ${product.name}` }),
+    ).toHaveAttribute("href", `/producto/${product.slug}`);
+  });
+  it("conserva frente y espalda y aplica respaldo individual en una galería", async () => {
+    const product = structuredClone(sampleProducts[0]);
+    product.images!.push({ ...product.images![0], id: 99, position: 3, alt_text: "   " });
+    detailResponse = () => json(product);
+    renderStore(`/producto/${product.slug}`);
+    const gallery = await screen.findByRole("region", { name: "Fotografías del producto" });
+    expect(
+      within(gallery)
+        .getAllByRole("img")
+        .map((image) => image.getAttribute("alt")),
+    ).toEqual([
+      "Frente de Camiseta Oversize Lobo",
+      "Espalda de Camiseta Oversize Lobo",
+      product.name,
+    ]);
+    for (const image of document.querySelectorAll("img")) {
+      expect(image).toHaveAttribute("alt");
+      if (gallery.contains(image)) expect(image.getAttribute("alt")!.trim()).not.toBe("");
+    }
+  });
+  it("omite el logo de respaldo cuando falta la fotografía", async () => {
+    productsResponse = () => json([{ ...sampleProducts[0], images: [] }]);
+    renderStore("/");
+    const list = await screen.findByRole("region", { name: "Listado de productos" });
+    expect(within(list).queryByRole("img")).not.toBeInTheDocument();
+    expect(list.querySelector("img")).toHaveAttribute("alt", "");
+    expect(
+      within(list).getByRole("link", { name: `Ver detalle de ${sampleProducts[0].name}` }),
+    ).toBeInTheDocument();
+  });
+  it("recorre categorías con Tab, activa con Espacio y abre el detalle con Enter", async () => {
+    renderStore("/");
+    await screen.findByRole("region", { name: "Listado de productos" });
+    const user = userEvent.setup();
+    const all = screen.getByRole("button", { name: "Todos" });
+    all.focus();
+    await user.tab();
+    const tops = screen.getByRole("button", { name: "Camisetas / Tops" });
+    expect(tops).toHaveFocus();
+    await user.keyboard(" ");
+    expect(tops).toHaveAttribute("aria-pressed", "true");
+    const link = screen.getByRole("link", { name: "Ver detalle de Camiseta Oversize Lobo" });
+    link.focus();
+    await user.keyboard("{Enter}");
+    expect(
+      await screen.findByRole("heading", { level: 1, name: sampleProducts[0].name }),
+    ).toBeInTheDocument();
+    const color = screen.getByRole("button", { name: /Blanco/ });
+    color.focus();
+    await user.keyboard(" ");
+    expect(color).toHaveAttribute("aria-pressed", "true");
+    const size = screen.getByRole("button", { name: /^L\s*\(Agotado\)$/ });
+    size.focus();
+    await user.keyboard("{Enter}");
+    expect(size).toHaveAttribute("aria-pressed", "true");
+  });
+});
+
 describe("HU-1: Exploración del catálogo público sin registro", () => {
   it("AC-HU-1-1: muestra los productos publicados con nombre, foto, categoría y precios en COP a un visitante sin sesión", async () => {
     renderStore("/");

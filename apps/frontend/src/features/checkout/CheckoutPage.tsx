@@ -10,6 +10,7 @@ import type { OrderDetail, StartPaymentInput } from "@/features/orders/types";
 import { ApiError } from "@/shared/api/client";
 import { formatCOP } from "@/shared/lib/formatCOP";
 import { QueryFeedback } from "@/shared/ui/Feedback";
+import { apiFieldErrors, useFieldErrors, type FormErrors } from "@/shared/ui/useFieldErrors";
 import { PaymentMethodForm } from "./PaymentMethodForm";
 import {
   ESTIMATED_DELIVERY_RANGE,
@@ -33,7 +34,8 @@ export function CheckoutPage() {
   // para que cualquier reintento de pago opere sobre el mismo pedido sin duplicar órdenes (HU-21).
   const [createdOrder, setCreatedOrder] = useState<OrderDetail | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
-  const [addressError, setAddressError] = useState<string | null>(null);
+  const { setErrors, clearError, accessibility, fieldError } = useFieldErrors();
+  const [paymentFields, setPaymentFields] = useState<FormErrors>({});
   const [paymentError, setPaymentError] = useState<string | null>(null);
   const [redirectUrl, setRedirectUrl] = useState<string | null>(null);
 
@@ -45,33 +47,22 @@ export function CheckoutPage() {
   const total = createdOrder ? Number(createdOrder.total) : subtotal + shippingCost;
 
   function validateShipping(): boolean {
-    setAddressError(null);
-    if (!selectedZone) {
-      setFormError(MUNICIPALITY_NOT_COVERED_MESSAGE);
-      return false;
-    }
-    if (!addressLine.trim()) {
-      const message = "Ingresa la dirección de entrega.";
-      setAddressError(message);
-      setFormError(message);
-      return false;
-    }
-    if (!recipientName.trim()) {
-      setFormError("Ingresa el nombre de la persona que recibirá el pedido.");
-      return false;
-    }
-    const cleanPhone = phone.trim();
-    if (!/^\+?[0-9 ]{7,20}$/.test(cleanPhone)) {
-      setFormError("Ingresa un teléfono de contacto válido (solo números).");
-      return false;
-    }
-    return true;
+    const errors: FormErrors = {};
+    if (!selectedZone) errors.municipality = MUNICIPALITY_NOT_COVERED_MESSAGE;
+    if (!addressLine.trim()) errors.address_line = "Ingresa la dirección de entrega.";
+    if (!recipientName.trim()) errors.recipient_name = "Ingresa el nombre de quien recibe.";
+    if (!/^\+?[0-9 ]{7,20}$/.test(phone.trim()))
+      errors.phone = "Ingresa un teléfono de contacto válido (solo números).";
+    setErrors(errors);
+    setFormError(Object.keys(errors).length ? "Revisa los datos de envío indicados." : null);
+    return Object.keys(errors).length === 0;
   }
 
   async function handlePaymentSubmit(paymentPayload: StartPaymentInput) {
     if (busy) return;
     setFormError(null);
     setPaymentError(null);
+    setPaymentFields({});
 
     let order = createdOrder;
     if (!order) {
@@ -85,6 +76,7 @@ export function CheckoutPage() {
         });
         setCreatedOrder(order);
       } catch (err) {
+        setErrors(apiFieldErrors(err));
         setFormError(formatPaymentErrorMessage(err));
         return;
       }
@@ -107,6 +99,7 @@ export function CheckoutPage() {
           setRedirectUrl(existingRedirect);
         }
       }
+      setPaymentFields(apiFieldErrors(err));
       setPaymentError(formatPaymentErrorMessage(err));
     }
   }
@@ -222,7 +215,7 @@ export function CheckoutPage() {
             </div>
 
             {createdOrder ? (
-              <div className="space-y-1 text-sm">
+              <div className="space-y-1 text-base">
                 <p>
                   <strong>Destinatario:</strong> {createdOrder.recipient_name} ({createdOrder.phone}
                   )
@@ -237,11 +230,13 @@ export function CheckoutPage() {
                 <label className="field">
                   <span>Municipio de entrega</span>
                   <select
+                    {...accessibility("municipality")}
                     aria-label="Municipio de entrega"
                     disabled={busy}
                     value={municipality}
                     onChange={(e) => {
                       setMunicipality(e.target.value);
+                      clearError("municipality");
                       setFormError(null);
                     }}
                   >
@@ -251,25 +246,32 @@ export function CheckoutPage() {
                       </option>
                     ))}
                   </select>
+                  {fieldError("municipality")}
                 </label>
 
                 <label className="field">
                   <span>Teléfono de contacto</span>
                   <input
+                    {...accessibility("phone")}
+                    autoComplete="tel"
                     type="tel"
                     inputMode="numeric"
                     disabled={busy}
                     placeholder="3001234567"
                     value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
+                    onChange={(e) => {
+                      setPhone(e.target.value);
+                      clearError("phone");
+                    }}
                   />
+                  {fieldError("phone")}
                 </label>
 
                 <label className="field sm:col-span-2">
                   <span>Dirección de entrega</span>
                   <input
-                    aria-invalid={addressError ? "true" : "false"}
-                    aria-describedby={addressError ? "address-error" : undefined}
+                    {...accessibility("address_line")}
+                    autoComplete="street-address"
                     maxLength={255}
                     type="text"
                     disabled={busy}
@@ -277,26 +279,28 @@ export function CheckoutPage() {
                     value={addressLine}
                     onChange={(e) => {
                       setAddressLine(e.target.value);
-                      if (addressError) setAddressError(null);
+                      clearError("address_line");
                       if (formError === "Ingresa la dirección de entrega.") setFormError(null);
                     }}
                   />
-                  {addressError && (
-                    <span id="address-error" role="alert" className="field-error">
-                      {addressError}
-                    </span>
-                  )}
+                  {fieldError("address_line")}
                 </label>
 
                 <label className="field sm:col-span-2">
                   <span>Nombre de quien recibe</span>
                   <input
+                    {...accessibility("recipient_name")}
+                    autoComplete="name"
                     type="text"
                     disabled={busy}
                     placeholder="Ana Pérez"
                     value={recipientName}
-                    onChange={(e) => setRecipientName(e.target.value)}
+                    onChange={(e) => {
+                      setRecipientName(e.target.value);
+                      clearError("recipient_name");
+                    }}
                   />
+                  {fieldError("recipient_name")}
                 </label>
 
                 {!selectedZone && (
@@ -316,6 +320,11 @@ export function CheckoutPage() {
 
             <PaymentMethodForm
               totalAmount={total}
+              onValidate={createdOrder ? undefined : validateShipping}
+              serverFieldErrors={paymentFields}
+              onFieldChange={(name) =>
+                setPaymentFields((current) => ({ ...current, [name]: undefined }))
+              }
               defaultHolderName={createdOrder?.recipient_name || recipientName}
               defaultPhone={createdOrder?.phone || phone}
               busy={busy || (!createdOrder && !selectedZone)}
@@ -328,7 +337,7 @@ export function CheckoutPage() {
         <aside aria-label="Resumen de la compra" className="panel h-fit space-y-4">
           <h2 className="border-b border-border pb-3 text-lg font-bold">Resumen del pedido</h2>
 
-          <ul className="space-y-3 text-sm">
+          <ul className="space-y-3 text-base">
             {(createdOrder?.items ?? cart?.items ?? []).map((item) => (
               <li
                 key={item.id}
@@ -345,7 +354,7 @@ export function CheckoutPage() {
             ))}
           </ul>
 
-          <dl className="space-y-2 text-sm">
+          <dl className="space-y-2 text-base">
             <div className="flex justify-between">
               <dt className="text-muted">Subtotal prendas</dt>
               <dd className="font-medium">{formatCOP(subtotal)}</dd>

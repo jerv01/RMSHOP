@@ -21,6 +21,9 @@ export function AdminLayout() {
   return (
     <ProductSessionProvider key={userId ?? "anonymous"}>
       <div className="admin-shell min-h-screen bg-background text-foreground">
+        <a href="#contenido-admin" className="skip-link">
+          Saltar al contenido
+        </a>
         <header className="border-b border-border bg-background">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-3 sm:px-6">
             <div className="flex flex-wrap items-center gap-6">
@@ -64,7 +67,11 @@ export function AdminLayout() {
             </div>
           </div>
         </header>
-        <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
+        <main
+          id="contenido-admin"
+          tabIndex={-1}
+          className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10"
+        >
           <OrderSessionProvider>
             <Outlet key={`${userId}:${sessionId}:${isAdmin}`} />
           </OrderSessionProvider>

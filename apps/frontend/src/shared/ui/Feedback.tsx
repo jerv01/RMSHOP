@@ -50,8 +50,13 @@ export function ErrorNotice({ error }: { error: unknown }) {
   if (!error) return null;
   return (
     <div role="alert" className="notice notice-error">
-      <p>{error instanceof Error ? error.message : "No se pudo completar la operación."}</p>
+      <p>
+        {error instanceof Error && !(error instanceof ApiError && error.status >= 500)
+          ? error.message
+          : "No se pudo completar la operación. Intenta de nuevo."}
+      </p>
       {error instanceof ApiError &&
+        error.status < 500 &&
         Object.entries(error.fields).map(([field, messages]) => (
           <p key={field}>
             {fieldLabels[field] ?? "Validación"}: {messages.join(" ")}

@@ -47,7 +47,7 @@ export function OrdersListPage() {
                   <p className="text-xs text-muted">
                     Fecha: {new Date(order.created_at).toLocaleString("es-CO")}
                   </p>
-                  <p className="text-sm font-semibold">Total: {formatCOP(Number(order.total))}</p>
+                  <p className="text-base font-semibold">Total: {formatCOP(Number(order.total))}</p>
                 </div>
 
                 <Link

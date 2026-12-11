@@ -66,7 +66,7 @@ export function AdministratorsTable() {
       </div>
 
       <div className="overflow-x-auto rounded-[2px] border border-border bg-background shadow-(--shadow-soft)">
-        <table className="w-full border-collapse text-left text-sm">
+        <table className="w-full border-collapse text-left text-base">
           <caption className="sr-only">Administradores de la tienda</caption>
           <thead>
             <tr className="border-b border-border bg-surface text-xs font-semibold uppercase tracking-wider text-foreground">
@@ -137,7 +137,7 @@ export function AdministratorsTable() {
             <p role="alert" className="mt-2 min-h-5 text-sm font-medium text-accent-sale">
               {removeError}
             </p>
-            <div className="mt-4 flex justify-end gap-3">
+            <div className="mt-4 flex flex-wrap justify-end gap-3">
               <AlertDialog.Cancel className="inline-flex min-h-11 items-center justify-center rounded-[2px] border border-border-strong bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-surface-alt">
                 Cancelar
               </AlertDialog.Cancel>
@@ -148,7 +148,7 @@ export function AdministratorsTable() {
                   void confirm();
                 }}
                 disabled={remove.isPending}
-                className="inline-flex min-h-11 items-center justify-center rounded-[2px] bg-accent-sale px-4 py-2 text-sm font-semibold text-primary-foreground transition-opacity disabled:opacity-60"
+                className="inline-flex min-h-11 items-center justify-center rounded-[2px] bg-accent-sale px-4 py-2 text-sm font-semibold text-primary-foreground transition-opacity disabled:bg-surface disabled:text-muted"
               >
                 {remove.isPending ? "Eliminando…" : "Eliminar"}
               </AlertDialog.Action>

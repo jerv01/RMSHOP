@@ -66,7 +66,7 @@ export function CartPage() {
       ) : (
         <ErrorNotice error={mutationError} />
       )}
-      {maxAvailable && <p className="text-sm">Máximo disponible: {maxAvailable.join(", ")}</p>}
+      {maxAvailable && <p className="text-base">Máximo disponible: {maxAvailable.join(", ")}</p>}
       {busy && (
         <p role="status" className="text-sm text-muted">
           Actualizando carrito…
@@ -93,7 +93,7 @@ export function CartPage() {
                       <p className="text-sm text-muted">
                         Color: {item.color} · Talla: {item.size}
                       </p>
-                      <p className="text-sm">
+                      <p className="text-base">
                         Precio unitario: {formatCOP(Number(item.unit_price))}
                       </p>
                       <ReservationCountdown

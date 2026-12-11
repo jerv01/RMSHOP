@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import { formatLegalDate, type LegalSlug, type PostSaleContact } from "@/features/legal/api";
+import { apiFieldErrors, useFieldErrors, type FormErrors } from "@/shared/ui/useFieldErrors";
 import { ErrorNotice, QueryFeedback, SuccessNotice } from "@/shared/ui/Feedback";
 import {
   type AdminLegalDocument,
@@ -30,7 +31,7 @@ const DOCUMENT_META: Record<LegalSlug, { label: string; publicPath: string; hu: 
 function DocumentEditorForm({ document }: { document: AdminLegalDocument }) {
   const [title, setTitle] = useState(document.title);
   const [content, setContent] = useState(document.content);
-  const [localError, setLocalError] = useState<string | null>(null);
+  const { setErrors, clearError, accessibility, fieldError } = useFieldErrors();
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const updateDocument = useUpdateLegalDocument();
 
@@ -38,18 +39,15 @@ function DocumentEditorForm({ document }: { document: AdminLegalDocument }) {
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
-    setLocalError(null);
+    setErrors({});
     setSavedAt(null);
     const trimmedTitle = title.trim();
     const trimmedContent = content.trim();
-    if (!trimmedTitle) {
-      setLocalError("El título del documento es obligatorio.");
-      return;
-    }
-    if (!trimmedContent) {
-      setLocalError("El contenido del documento es obligatorio.");
-      return;
-    }
+    const errors: FormErrors = {};
+    if (!trimmedTitle) errors.title = "El título del documento es obligatorio.";
+    if (!trimmedContent) errors.content = "El contenido del documento es obligatorio.";
+    setErrors(errors);
+    if (Object.keys(errors).length) return;
 
     try {
       const updated = await updateDocument.mutateAsync({
@@ -60,13 +58,13 @@ function DocumentEditorForm({ document }: { document: AdminLegalDocument }) {
       setTitle(updated.title);
       setContent(updated.content);
       setSavedAt(updated.updated_at);
-    } catch {
-      // El ErrorNotice muestra el error de la API.
+    } catch (error) {
+      setErrors(apiFieldErrors(error));
     }
   }
 
   return (
-    <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+    <form noValidate onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
         <span>
           {meta.hu} · Última actualización vigente:{" "}
@@ -84,16 +82,10 @@ function DocumentEditorForm({ document }: { document: AdminLegalDocument }) {
         </Link>
       </div>
 
-      {localError && (
-        <div role="alert" className="notice notice-error">
-          {localError}
-        </div>
-      )}
       <ErrorNotice error={updateDocument.error} />
       {savedAt && (
         <SuccessNotice>
-          Documento actualizado correctamente. Fecha vigente:{" "}
-          {formatLegalDate(savedAt)}.
+          Documento actualizado correctamente. Fecha vigente: {formatLegalDate(savedAt)}.
         </SuccessNotice>
       )}
 
@@ -102,20 +94,30 @@ function DocumentEditorForm({ document }: { document: AdminLegalDocument }) {
         <input
           type="text"
           maxLength={160}
+          {...accessibility("title")}
           value={title}
           disabled={updateDocument.isPending}
-          onChange={(e) => setTitle(e.target.value)}
+          onChange={(e) => {
+            setTitle(e.target.value);
+            clearError("title");
+          }}
         />
+        {fieldError("title")}
       </label>
 
       <label className="field">
         <span>Contenido (separa los párrafos con una línea en blanco)</span>
         <textarea
           rows={10}
+          {...accessibility("content")}
           value={content}
           disabled={updateDocument.isPending}
-          onChange={(e) => setContent(e.target.value)}
+          onChange={(e) => {
+            setContent(e.target.value);
+            clearError("content");
+          }}
         />
+        {fieldError("content")}
       </label>
 
       <div className="flex justify-end">
@@ -130,7 +132,7 @@ function DocumentEditorForm({ document }: { document: AdminLegalDocument }) {
 function PostSaleContactForm({ contact }: { contact: PostSaleContact }) {
   const [whatsappNumber, setWhatsappNumber] = useState(contact.whatsapp_number);
   const [whatsappMessage, setWhatsappMessage] = useState(contact.whatsapp_message);
-  const [localError, setLocalError] = useState<string | null>(null);
+  const { setErrors, clearError, accessibility, fieldError } = useFieldErrors();
   const [savedContact, setSavedContact] = useState<PostSaleContact | null>(null);
   const updateContact = useUpdatePostSaleContact();
 
@@ -138,10 +140,13 @@ function PostSaleContactForm({ contact }: { contact: PostSaleContact }) {
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
-    setLocalError(null);
+    setErrors({});
     setSavedContact(null);
-    if (!whatsappNumber.trim()) {
-      setLocalError("Ingresa un número de WhatsApp con indicativo de país (ej. +57 300 000 0000).");
+    if (!/^\+?[\d\s()-]{8,25}$/.test(whatsappNumber.trim())) {
+      setErrors({
+        whatsapp_number:
+          "Ingresa un número de WhatsApp con indicativo de país (ej. +57 300 000 0000).",
+      });
       return;
     }
 
@@ -153,13 +158,13 @@ function PostSaleContactForm({ contact }: { contact: PostSaleContact }) {
       setWhatsappNumber(updated.whatsapp_number);
       setWhatsappMessage(updated.whatsapp_message);
       setSavedContact(updated);
-    } catch {
-      // El ErrorNotice muestra el error de la API.
+    } catch (error) {
+      setErrors(apiFieldErrors(error));
     }
   }
 
   return (
-    <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+    <form noValidate onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
       <p className="text-sm text-muted">
         Este enlace y número se muestran <strong>únicamente</strong> en{" "}
         <code className="text-foreground">/terminos</code> y{" "}
@@ -167,11 +172,6 @@ function PostSaleContactForm({ contact }: { contact: PostSaleContact }) {
         devoluciones por WhatsApp (HU-58).
       </p>
 
-      {localError && (
-        <div role="alert" className="notice notice-error">
-          {localError}
-        </div>
-      )}
       <ErrorNotice error={updateContact.error} />
       {savedContact && (
         <SuccessNotice>
@@ -186,10 +186,15 @@ function PostSaleContactForm({ contact }: { contact: PostSaleContact }) {
             type="tel"
             maxLength={25}
             placeholder="+57 300 000 0000"
+            {...accessibility("whatsapp_number")}
             value={whatsappNumber}
             disabled={updateContact.isPending}
-            onChange={(e) => setWhatsappNumber(e.target.value)}
+            onChange={(e) => {
+              setWhatsappNumber(e.target.value);
+              clearError("whatsapp_number");
+            }}
           />
+          {fieldError("whatsapp_number")}
         </label>
 
         <div className="rounded-[2px] border border-border bg-surface-alt p-3 text-sm">
@@ -213,10 +218,15 @@ function PostSaleContactForm({ contact }: { contact: PostSaleContact }) {
         <textarea
           rows={2}
           maxLength={300}
+          {...accessibility("whatsapp_message")}
           value={whatsappMessage}
           disabled={updateContact.isPending}
-          onChange={(e) => setWhatsappMessage(e.target.value)}
+          onChange={(e) => {
+            setWhatsappMessage(e.target.value);
+            clearError("whatsapp_message");
+          }}
         />
+        {fieldError("whatsapp_message")}
       </label>
 
       <div className="flex justify-end">

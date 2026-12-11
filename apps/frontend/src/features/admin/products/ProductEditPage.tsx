@@ -92,7 +92,11 @@ function ProductEditor({ id }: { id: number }) {
               error={update.error}
             />
           </section>
-          <ProductImages productId={id} published={query.data.status === "published"} />
+          <ProductImages
+            productId={id}
+            productName={query.data.name}
+            published={query.data.status === "published"}
+          />
           <ProductVariants productId={id} />
           <section className="panel space-y-4">
             <h2>Archivar producto</h2>

@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { useMutation } from "@tanstack/react-query";
 import { useApi } from "@/shared/api/useApi";
+import { apiFieldErrors, useFieldErrors, type FormErrors } from "@/shared/ui/useFieldErrors";
 import { ErrorNotice, QueryFeedback, SuccessNotice } from "@/shared/ui/Feedback";
 import { productPath, useAdminRefresh, useMovements, useVariants } from "./api";
 import type { StockMovement, Variant } from "./types";
@@ -31,7 +32,7 @@ export function ProductVariants({ productId }: { productId: number }) {
   const [colors, setColors] = useState("");
   const [sizes, setSizes] = useState("");
   const [message, setMessage] = useState("");
-  const [validation, setValidation] = useState("");
+  const { setErrors, clearError, accessibility, fieldError } = useFieldErrors();
   const create = useMutation({
     mutationFn: async ({ bulk }: { bulk: boolean }): Promise<Variant | Variant[]> =>
       bulk
@@ -43,6 +44,7 @@ export function ProductVariants({ productId }: { productId: number }) {
             method: "POST",
             json: { color: color.trim(), size: size.trim(), stock_quantity: 0 },
           }),
+    onError: (error) => setErrors(apiFieldErrors(error)),
     onSuccess: async (_, { bulk }) => {
       if (bulk) {
         setColors("");
@@ -62,26 +64,28 @@ export function ProductVariants({ productId }: { productId: number }) {
   function submit(event: FormEvent, bulk: boolean) {
     event.preventDefault();
     setMessage("");
-    setValidation("");
     create.reset();
+    const errors: FormErrors = {};
     if (bulk) {
       const cs = splitAttributes(colors);
       const ss = splitAttributes(sizes);
-      if (
-        !cs.length ||
-        !ss.length ||
-        cs.some((value) => value.length > 50) ||
-        ss.some((value) => value.length > 20)
-      ) {
-        setValidation(
-          "Indica al menos un color (máximo 50 caracteres) y una talla (máximo 20), separados por comas.",
-        );
-        return;
+      if (!cs.length || cs.some((value) => value.length > 50))
+        errors.colors =
+          "Indica al menos un color, máximo 50 caracteres por color, separados por comas.";
+      if (!ss.length || ss.some((value) => value.length > 20))
+        errors.sizes =
+          "Indica al menos una talla, máximo 20 caracteres por talla, separadas por comas.";
+    } else {
+      if (!color.trim()) errors.color = "Ingresa el color de la variante.";
+      if (!size.trim()) errors.size = "Ingresa la talla de la variante.";
+      if (color.trim() && size.trim() && isDuplicate(query.data ?? [], color, size)) {
+        errors.color =
+          "Esta combinación ya existe. Indica color y talla sin repetir una combinación existente.";
+        errors.size = "Elige otra combinación de color y talla.";
       }
-    } else if (!color.trim() || !size.trim() || isDuplicate(query.data ?? [], color, size)) {
-      setValidation("Indica color y talla sin repetir una combinación existente.");
-      return;
     }
+    setErrors(errors);
+    if (Object.keys(errors).length) return;
     create.mutate({ bulk });
   }
   return (
@@ -113,13 +117,9 @@ export function ProductVariants({ productId }: { productId: number }) {
             Solo se permite quitar variantes sin stock y sin historial de movimientos.
           </p>
           <ErrorNotice error={create.error} />
-          {validation && (
-            <p role="alert" className="field-error">
-              {validation}
-            </p>
-          )}
           {message && <SuccessNotice>{message}</SuccessNotice>}
           <form
+            noValidate
             onSubmit={(event) => submit(event, false)}
             className="space-y-3 border-t border-border pt-5"
           >
@@ -130,20 +130,30 @@ export function ProductVariants({ productId }: { productId: number }) {
                 <input
                   required
                   maxLength={50}
+                  {...accessibility("color")}
                   value={color}
-                  onChange={(event) => setColor(event.target.value)}
+                  onChange={(event) => {
+                    setColor(event.target.value);
+                    clearError("color");
+                  }}
                   placeholder="Negro"
                 />
+                {fieldError("color")}
               </label>
               <label className="field flex-1">
                 Talla
                 <input
                   required
                   maxLength={20}
+                  {...accessibility("size")}
                   value={size}
-                  onChange={(event) => setSize(event.target.value)}
+                  onChange={(event) => {
+                    setSize(event.target.value);
+                    clearError("size");
+                  }}
                   placeholder="M"
                 />
+                {fieldError("size")}
               </label>
               <button className="btn-primary" type="submit" disabled={create.isPending}>
                 Agregar variante
@@ -151,6 +161,7 @@ export function ProductVariants({ productId }: { productId: number }) {
             </fieldset>
           </form>
           <form
+            noValidate
             onSubmit={(event) => submit(event, true)}
             className="space-y-3 border-t border-border pt-5"
           >
@@ -163,19 +174,29 @@ export function ProductVariants({ productId }: { productId: number }) {
                 Colores separados por comas
                 <input
                   required
+                  {...accessibility("colors")}
                   value={colors}
-                  onChange={(event) => setColors(event.target.value)}
+                  onChange={(event) => {
+                    setColors(event.target.value);
+                    clearError("colors");
+                  }}
                   placeholder="Negro, Blanco"
                 />
+                {fieldError("colors")}
               </label>
               <label className="field">
                 Tallas separadas por comas
                 <input
                   required
+                  {...accessibility("sizes")}
                   value={sizes}
-                  onChange={(event) => setSizes(event.target.value)}
+                  onChange={(event) => {
+                    setSizes(event.target.value);
+                    clearError("sizes");
+                  }}
                   placeholder="S, M, L"
                 />
+                {fieldError("sizes")}
               </label>
               <p className="muted text-sm sm:col-span-2">
                 Hasta {splitAttributes(colors).length * splitAttributes(sizes).length}{" "}

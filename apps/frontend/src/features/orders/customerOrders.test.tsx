@@ -340,7 +340,7 @@ describe("HU-30 estado real y HU-31 historial", () => {
     await screen.findByText("Estado: Pendiente de Pago");
     await userEvent.click(screen.getByRole("button", { name: "Actualizar historial" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Historial temporalmente inaccesible",
+      "No se pudo completar la operación. Intenta de nuevo.",
     );
     fetchMock.mockImplementation(original);
     history = [entry(1, "pending_payment"), entry(2, "shipped")];
@@ -366,7 +366,9 @@ describe("HU-30 estado real y HU-31 historial", () => {
     await userEvent.click(
       screen.getByRole("button", { name: "Consultar pago y opciones de pago" }),
     );
-    expect(await screen.findByRole("alert")).toHaveTextContent("Pasarela no disponible");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "No se pudo completar la operación. Intenta de nuevo.",
+    );
     expect(screen.getByText("Estado: Pendiente de Pago")).toBeVisible();
     expect(screen.getByRole("list", { name: "Artículos del pedido" })).toBeVisible();
     expect(screen.queryByText("Formulario de pago")).not.toBeInTheDocument();
@@ -399,7 +401,7 @@ describe("HU-32 cancelación", () => {
     expect(calls("/orders/RM-1/cancel", "POST")).toHaveLength(0);
     await userEvent.click(within(dialog).getByRole("button", { name: "Volver" }));
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Actualizar estado" })).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Cancelar pedido" })).toHaveFocus();
     expect(calls("/orders/RM-1/cancel", "POST")).toHaveLength(0);
   });
   it("confirma el payload, actualiza detalle e historial, invalida lista, catálogo y carrito y conserva el pedido", async () => {

@@ -306,7 +306,9 @@ describe("HU-14 y HU-15: página del carrito", () => {
     resolve(
       json({ code: "server_error", message: "No se pudo consultar el carrito.", fields: {} }, 500),
     );
-    expect(await screen.findByRole("alert")).toHaveTextContent("No se pudo consultar el carrito.");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "No se pudo completar la operación. Intenta de nuevo.",
+    );
     expect(screen.queryByText("Tu carrito está vacío")).not.toBeInTheDocument();
     getResponse = () => json(savedCart);
     await userEvent.click(screen.getByRole("button", { name: "Reintentar" }));

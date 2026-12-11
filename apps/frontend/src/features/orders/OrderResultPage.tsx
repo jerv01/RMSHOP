@@ -7,6 +7,7 @@ import { ESTIMATED_DELIVERY_RANGE } from "@/features/checkout/shippingZones";
 import { ApiError } from "@/shared/api/client";
 import { formatCOP } from "@/shared/lib/formatCOP";
 import { QueryFeedback } from "@/shared/ui/Feedback";
+import { apiFieldErrors, type FormErrors } from "@/shared/ui/useFieldErrors";
 import {
   formatPaymentErrorMessage,
   formatOrderError,
@@ -83,6 +84,7 @@ function CustomerOrderResult({ numero }: { numero: string }) {
   }
   const startPayment = useStartOrderPayment();
   const [paymentError, setPaymentError] = useState<string | null>(null);
+  const [paymentFields, setPaymentFields] = useState<FormErrors>({});
   const [conflictRedirectUrl, setConflictRedirectUrl] = useState<string | null>(null);
 
   const order = !error ? orderData : undefined;
@@ -99,6 +101,7 @@ function CustomerOrderResult({ numero }: { numero: string }) {
   async function handleRetryPayment(payload: StartPaymentInput) {
     if (!order || startPayment.isPending || cancel.isPending) return;
     setPaymentError(null);
+    setPaymentFields({});
     setConflictRedirectUrl(null);
     try {
       await startPayment.mutateAsync({
@@ -110,6 +113,7 @@ function CustomerOrderResult({ numero }: { numero: string }) {
         const redirect = err.fields.redirect_url?.[0];
         if (redirect) setConflictRedirectUrl(redirect);
       }
+      setPaymentFields(apiFieldErrors(err));
       setPaymentError(formatPaymentErrorMessage(err));
     }
   }
@@ -190,8 +194,10 @@ function CustomerOrderResult({ numero }: { numero: string }) {
                 <AlertDialog.Overlay className="fixed inset-0 z-40 bg-foreground/50" />
                 <AlertDialog.Content
                   onCloseAutoFocus={(event) => {
-                    event.preventDefault();
-                    refreshButton.current?.focus();
+                    if (order.can_cancel !== true) {
+                      event.preventDefault();
+                      refreshButton.current?.focus();
+                    }
                   }}
                   className="fixed left-1/2 top-1/2 z-50 w-[90vw] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-[2px] border border-border-strong bg-background p-6 shadow-(--shadow-soft)"
                 >
@@ -226,7 +232,7 @@ function CustomerOrderResult({ numero }: { numero: string }) {
           {order.status === "payment_approved" && (
             <div role="status" className="notice notice-success space-y-2">
               <p className="font-bold">¡Pago aprobado! Tu compra fue exitosa.</p>
-              <p className="text-sm">
+              <p className="text-base">
                 Hemos confirmado tu pago y las unidades quedaron asignadas a tu pedido. Entrega
                 estimada: {ESTIMATED_DELIVERY_RANGE}.
               </p>
@@ -359,6 +365,10 @@ function CustomerOrderResult({ numero }: { numero: string }) {
                   </div>
                   <PaymentMethodForm
                     totalAmount={Number(order.total)}
+                    serverFieldErrors={paymentFields}
+                    onFieldChange={(name) =>
+                      setPaymentFields((current) => ({ ...current, [name]: undefined }))
+                    }
                     defaultHolderName={order.recipient_name}
                     defaultPhone={order.phone}
                     busy={startPayment.isPending || cancel.isPending}
@@ -374,7 +384,7 @@ function CustomerOrderResult({ numero }: { numero: string }) {
             <div className="panel space-y-4">
               <h2 className="border-b border-border pb-2 text-lg font-bold">Detalle del pedido</h2>
               {order.items && order.items.length > 0 && (
-                <ul aria-label="Artículos del pedido" className="space-y-2 text-sm">
+                <ul aria-label="Artículos del pedido" className="space-y-2 text-base">
                   {order.items.map((item) => (
                     <li
                       key={item.id}
@@ -388,7 +398,7 @@ function CustomerOrderResult({ numero }: { numero: string }) {
                   ))}
                 </ul>
               )}
-              <dl className="space-y-1 text-sm">
+              <dl className="space-y-1 text-base">
                 {order.subtotal !== undefined && (
                   <div className="flex justify-between">
                     <dt className="text-muted">Subtotal</dt>
@@ -442,7 +452,7 @@ function CustomerOrderResult({ numero }: { numero: string }) {
                 error={formatOrderError(history.error)}
                 retry={history.refetch}
               />
-              <ol aria-label="Historial del pedido" className="space-y-2 text-sm">
+              <ol aria-label="Historial del pedido" className="space-y-2 text-base">
                 {!history.error &&
                   (history.data ?? order.status_history).map((h) => {
                     const cleanNote = sanitizeHistoryNote(h.note);

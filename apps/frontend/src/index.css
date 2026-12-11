@@ -7,12 +7,12 @@
   --surface-alt: #f5f5f5;
   --border: #e0e0e0;
   --border-strong: #000000;
-  --muted: #767677;
+  --muted: #626264;
   --primary: #000000;
   --primary-foreground: #ffffff;
-  --accent-sale: #e4002b;
+  --accent-sale: #c90026;
   --accent-success: #1f7a5c;
-  --accent-warning: #b26a00;
+  --accent-warning: #805000;
 }
 
 @theme inline {
@@ -49,16 +49,44 @@
       "Segoe UI",
       Roboto,
       sans-serif;
+    font-size: 1rem;
+    overflow-wrap: anywhere;
     -webkit-font-smoothing: antialiased;
   }
 
+  ::placeholder {
+    color: var(--muted);
+    opacity: 1;
+  }
+  :disabled {
+    opacity: 1;
+  }
   *:focus-visible {
     outline: 2px solid var(--foreground);
     outline-offset: 2px;
+    box-shadow: 0 0 0 2px var(--background);
   }
 }
 
 @layer components {
+  .skip-link {
+    @apply sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:bg-white focus:p-3 focus:text-black;
+  }
+  [role="alertdialog"],
+  [role="dialog"] {
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
+  }
+  main,
+  fieldset,
+  main .grid > * {
+    min-width: 0;
+  }
+  button,
+  a {
+    scroll-margin-block: 1rem;
+  }
+
   .admin-shell {
     color: var(--color-ink);
     background: var(--background);
@@ -108,7 +136,7 @@
   .btn-primary,
   .btn-secondary,
   .btn-danger {
-    @apply inline-flex min-h-11 items-center justify-center rounded-[2px] px-4 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-11 items-center justify-center rounded-[2px] px-4 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:bg-surface disabled:text-muted;
   }
   .btn-primary {
     @apply bg-black text-white hover:bg-gray-800;
@@ -119,6 +147,10 @@
   .btn-danger {
     @apply border border-border bg-white hover:bg-canvas;
     color: var(--color-error-text);
+  }
+  :is(.btn-primary, .btn-secondary, .btn-danger):disabled {
+    @apply bg-surface text-muted;
+    opacity: 1;
   }
   .text-link {
     @apply underline underline-offset-4;

@@ -13,7 +13,7 @@ export function AdminSignUpPage() {
         <h1 className="mt-4 text-2xl font-bold tracking-tight text-foreground">
           Activar cuenta de administrador
         </h1>
-        <p className="mt-1 text-sm text-muted">
+        <p className="mt-1 text-base text-muted">
           Completa tu registro con el enlace de invitación para acceder al panel.
         </p>
       </div>

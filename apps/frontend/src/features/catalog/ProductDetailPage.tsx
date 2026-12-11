@@ -167,9 +167,9 @@ export function ProductDetailPage() {
               </div>
             </header>
 
-            <p className="text-sm leading-relaxed text-foreground">{product.description}</p>
+            <p className="text-base leading-relaxed text-foreground">{product.description}</p>
 
-            <dl className="grid grid-cols-1 gap-3 rounded-[2px] border border-border bg-surface-alt p-4 text-sm sm:grid-cols-2">
+            <dl className="grid grid-cols-1 gap-3 rounded-[2px] border border-border bg-surface-alt p-4 text-base sm:grid-cols-2">
               <div>
                 <dt className="text-xs font-semibold uppercase tracking-wider text-muted">
                   Material

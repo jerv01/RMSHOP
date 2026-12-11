@@ -1,7 +1,8 @@
+import { useId } from "react";
+import { apiFieldErrors } from "@/shared/ui/useFieldErrors";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { ApiError } from "@/shared/api/client";
 import { ErrorNotice } from "@/shared/ui/Feedback";
 import { initialCategories, statusLabels } from "./config";
 import type { Product, ProductInput, ProductStatus } from "./types";
@@ -39,6 +40,7 @@ export function ProductForm({
   saving: boolean;
   error: unknown;
 }) {
+  const errorId = useId();
   const {
     register,
     handleSubmit,
@@ -90,23 +92,21 @@ export function ProductForm({
     try {
       await onSave(input);
     } catch (cause) {
-      if (cause instanceof ApiError) {
-        for (const [field, messages] of Object.entries(cause.fields)) {
-          const key = field === "category" ? "category_id" : field;
-          if (key in values) setError(key as keyof Values, { message: messages.join(" ") });
-        }
+      for (const [field, message] of Object.entries(apiFieldErrors(cause))) {
+        const key = field === "category" ? "category_id" : field;
+        if (key in values) setError(key as keyof Values, { message });
       }
     }
   }
   const fieldError = (name: keyof Values) =>
     errors[name] && (
-      <span id={`error-${name}`} className="field-error">
+      <span id={`${errorId}-${name}`} role="alert" className="field-error">
         {errors[name]?.message}
       </span>
     );
   const accessibility = (name: keyof Values) => ({
     "aria-invalid": Boolean(errors[name]),
-    "aria-describedby": errors[name] ? `error-${name}` : undefined,
+    "aria-describedby": errors[name] ? `${errorId}-${name}` : undefined,
   });
   return (
     <form noValidate onSubmit={handleSubmit(submit)} className="space-y-5">

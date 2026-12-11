@@ -323,6 +323,35 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("HU-19, HU-20, HU-21, HU-22, HU-23 y HU-24: Flujos de pago y resultado del pedido", () => {
+  it("HU-62b: recorre carrito, checkout y pago simulado solo con teclado sin duplicar pedidos", async () => {
+    mountApp("/carrito");
+    const user = userEvent.setup();
+    async function tabTo(control: HTMLElement) {
+      for (let count = 0; count < 50 && document.activeElement !== control; count++)
+        await user.tab();
+      expect(control).toHaveFocus();
+    }
+    await tabTo(await screen.findByRole("link", { name: "Continuar al pago" }));
+    await user.keyboard("{Enter}");
+    await screen.findByRole("heading", { name: "Finalizar compra" });
+    await tabTo(screen.getByRole("textbox", { name: "Teléfono de contacto" }));
+    await user.keyboard("3001234567{Tab}");
+    expect(screen.getByRole("textbox", { name: "Dirección de entrega" })).toHaveFocus();
+    await user.keyboard("Calle 10 # 20-30{Tab}");
+    expect(screen.getByRole("textbox", { name: "Nombre de quien recibe" })).toHaveFocus();
+    await user.keyboard("Ana Pérez{Tab}");
+    expect(screen.getByRole("radio", { name: /Tarjeta débito/ })).toHaveFocus();
+    await tabTo(screen.getByRole("button", { name: "Pagar con tarjeta débito" }));
+    await user.keyboard("{Enter}");
+    expect(await screen.findByText("¡Pago aprobado! Tu compra fue exitosa.")).toBeInTheDocument();
+    expect(callsTo("/checkout", "POST")).toHaveLength(1);
+    expect(callsTo("/orders/RM-000001/payments", "POST")).toHaveLength(1);
+    expect(JSON.parse(callsTo("/checkout", "POST")[0][1].body)).toMatchObject({
+      municipality: "Cali",
+      phone: "3001234567",
+      recipient_name: "Ana Pérez",
+    });
+  });
   it("AC-HU-19-1 y HU-22: inicializa el Card Payment Brick con es-CO, paga con token de tarjeta débito y muestra Pago aprobado sin opción de cancelar", async () => {
     mountApp("/checkout");
 
