@@ -51,8 +51,22 @@ class ChatProductSerializer(serializers.Serializer):
     variants = ChatProductVariantSerializer(many=True)
 
 
+class ChatCartActionSerializer(serializers.Serializer):
+    """Cambio del carrito ya aplicado, con datos reales del catálogo (HU-53, HU-53b, HU-54)."""
+
+    type = serializers.ChoiceField(choices=["add", "update", "remove", "re_reserve"])
+    product_name = serializers.CharField()
+    color = serializers.CharField()
+    size = serializers.CharField()
+    quantity = serializers.IntegerField()
+
+
 class ChatReplySerializer(serializers.Serializer):
     reply = serializers.CharField()
-    status = serializers.ChoiceField(choices=["ok", "out_of_scope", "fallback"])
+    status = serializers.ChoiceField(choices=["ok", "out_of_scope", "fallback", "sensitive_data"])
     products = ChatProductSerializer(many=True)
+    actions = ChatCartActionSerializer(many=True)
+    cart_updated = serializers.BooleanField()
+    checkout_ready = serializers.BooleanField()
+    suggest_catalog = serializers.BooleanField()
     usage = ChatUsageSerializer()

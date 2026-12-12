@@ -1,8 +1,18 @@
 export type ChatRole = "user" | "model";
 
 /** `ok`: respuesta del asistente; `out_of_scope`: pregunta ajena a RM Shop;
- * `fallback`: respuesta vacía o con error (no descuenta del límite). */
-export type ChatReplyStatus = "ok" | "out_of_scope" | "fallback";
+ * `fallback`: respuesta vacía o con error (no descuenta del límite);
+ * `sensitive_data`: el mensaje traía datos de tarjeta y no se procesó (HU-54). */
+export type ChatReplyStatus = "ok" | "out_of_scope" | "fallback" | "sensitive_data";
+
+/** Cambio del carrito ya aplicado por el asistente, con datos reales (HU-53, HU-53b, HU-54). */
+export interface ChatCartAction {
+  type: "add" | "update" | "remove" | "re_reserve";
+  product_name: string;
+  color: string;
+  size: string;
+  quantity: number;
+}
 
 export interface ChatUsage {
   used: number;
@@ -31,6 +41,13 @@ export interface ChatReply {
   reply: string;
   status: ChatReplyStatus;
   products: ChatProduct[];
+  actions: ChatCartAction[];
+  /** El asistente modificó el carrito: hay que volver a consultarlo. */
+  cart_updated: boolean;
+  /** El carrito quedó listo para pagar: se muestra el botón «Ir al pago». */
+  checkout_ready: boolean;
+  /** Sin opciones o petición vaga: se sugiere navegar el catálogo. */
+  suggest_catalog: boolean;
   usage: ChatUsage;
 }
 
@@ -51,4 +68,7 @@ export interface ChatEntry {
   text: string;
   status?: ChatReplyStatus;
   products?: ChatProduct[];
+  actions?: ChatCartAction[];
+  checkoutReady?: boolean;
+  suggestCatalog?: boolean;
 }

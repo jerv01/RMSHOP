@@ -1,6 +1,6 @@
 import { useAuth, useClerk } from "@clerk/react";
 import { Dialog } from "radix-ui";
-import { MessageCircle, Send, X } from "lucide-react";
+import { Check, MessageCircle, Send, X } from "lucide-react";
 import {
   type FormEvent,
   type KeyboardEvent,
@@ -20,8 +20,9 @@ import {
   useChatUsage,
   useSendChatMessage,
 } from "./api";
+import { CARD_DATA_REPLY, containsCardNumber, maskCardNumbers } from "./cardNumbers";
 import { ChatProductCard } from "./ChatProductCard";
-import type { ChatEntry } from "./types";
+import type { ChatCartAction, ChatEntry } from "./types";
 
 const LIMIT_MESSAGE = "Has alcanzado tu límite de uso";
 
@@ -34,7 +35,7 @@ interface Conversation {
   cleared: boolean;
 }
 
-/** Botón flotante y ventana del asistente de RM Shop (HU-50, HU-51, HU-52). */
+/** Botón flotante y ventana del asistente de RM Shop (HU-50 a HU-54). */
 export function ChatWidget() {
   const [open, setOpen] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
@@ -177,6 +178,14 @@ function ChatConversation() {
     const message = draft.trim();
     if (!canSend) return;
 
+    // AC-HU-54-5: un número de tarjeta no sale del navegador ni queda en el historial.
+    if (containsCardNumber(message)) {
+      addEntry({ role: "user", text: maskCardNumbers(message) });
+      addEntry({ role: "model", text: CARD_DATA_REPLY, status: "sensitive_data" });
+      setDraft("");
+      return;
+    }
+
     const history = entries.slice(-MAX_HISTORY).map(({ role, text }) => ({ role, text }));
     const userEntryId = addEntry({ role: "user", text: message });
     setDraft("");
@@ -191,6 +200,9 @@ function ChatConversation() {
             text: reply.reply,
             status: reply.status,
             products: reply.products,
+            actions: reply.actions,
+            checkoutReady: reply.checkout_ready,
+            suggestCatalog: reply.suggest_catalog,
           });
         },
         onError: (error) => {
@@ -235,8 +247,9 @@ function ChatConversation() {
         aria-label="Conversación con el asistente"
       >
         <p className="text-xs text-muted">
-          Pregúntame por prendas, tallas, colores y disponibilidad. Esta conversación no se guarda:
-          se borra al terminarla o al cerrar sesión.
+          Pregúntame por prendas, tallas y disponibilidad, pídeme recomendaciones o que arme tu
+          carrito. No compartas datos de tarjeta: el pago lo haces tú en la pasarela. Esta
+          conversación no se guarda: se borra al terminarla o al cerrar sesión.
         </p>
         {conversation.cleared && entries.length === 0 && (
           <p role="status" className="notice notice-success">
@@ -312,9 +325,37 @@ function ChatConversation() {
   );
 }
 
+const ACTION_LABELS: Record<ChatCartAction["type"], string> = {
+  add: "Agregado al carrito",
+  update: "Cantidad actualizada",
+  remove: "Quitado del carrito",
+  re_reserve: "Reserva renovada",
+};
+
+/** Confirmación con los datos reales de lo que se aplicó en el carrito. */
+function ActionConfirmations({ actions }: { actions: ChatCartAction[] }) {
+  return (
+    <ul aria-label="Cambios en tu carrito" className="mt-2 space-y-1 text-sm">
+      {actions.map((action) => (
+        <li
+          key={`${action.type}-${action.product_name}-${action.color}-${action.size}`}
+          className="flex items-start gap-1.5"
+        >
+          <Check aria-hidden size={16} className="mt-0.5 shrink-0 text-success" />
+          <span>
+            {ACTION_LABELS[action.type]}: {action.product_name} · {action.color} · {action.size}
+            {action.type !== "remove" && ` (${action.quantity})`}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function ChatBubble({ entry }: { entry: ChatEntry }) {
   const isUser = entry.role === "user";
-  const unanswered = entry.status === "out_of_scope" || entry.status === "fallback";
+  const unanswered =
+    entry.status === "out_of_scope" || entry.status === "fallback" || entry.suggestCatalog;
 
   return (
     <div className={isUser ? "flex justify-end" : "flex justify-start"}>
@@ -330,6 +371,19 @@ function ChatBubble({ entry }: { entry: ChatEntry }) {
         {unanswered && (
           <Link to="/" className="mt-1 block font-medium underline">
             Ver catálogo
+          </Link>
+        )}
+        {entry.actions && entry.actions.length > 0 && (
+          <ActionConfirmations actions={entry.actions} />
+        )}
+        {entry.actions?.some((action) => action.type !== "re_reserve") && !entry.checkoutReady && (
+          <Link to="/carrito" className="mt-1 block font-medium underline">
+            Ver carrito
+          </Link>
+        )}
+        {entry.checkoutReady && (
+          <Link to="/checkout" className="btn-primary mt-2 w-full">
+            Ir al pago
           </Link>
         )}
         {entry.products?.map((product) => (

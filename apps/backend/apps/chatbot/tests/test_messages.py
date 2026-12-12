@@ -144,8 +144,9 @@ def test_history_is_sent_to_the_model(api_client, verify_token, fake_gemini):
 
 @pytest.mark.django_db
 def test_unknown_tool_is_not_executed(api_client, verify_token, fake_gemini):
-    fake_gemini.queue(call_turn("add_to_cart", variant_id=1), text_turn("Listo."))
+    # No existe ninguna herramienta de cobro: el chatbot nunca procesa pagos (HU-54).
+    fake_gemini.queue(call_turn("process_payment", amount=1), text_turn("Listo."))
 
-    api_client.post(URL, {"message": "Agrégalo"}, format="json", **AUTH)
+    api_client.post(URL, {"message": "Cóbrame"}, format="json", **AUTH)
 
     assert "no existe" in _tool_response(fake_gemini, 1)["error"]

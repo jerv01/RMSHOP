@@ -12,7 +12,7 @@ from apps.users.permissions import IsCustomer
 
 
 class ChatMessageView(APIView):
-    """Envía un mensaje al asistente de RM Shop (HU-50, HU-51, HU-52).
+    """Envía un mensaje al asistente de RM Shop (HU-50 a HU-54).
 
     Requiere sesión: sin token o con la sesión vencida responde 401.
     """
@@ -22,9 +22,13 @@ class ChatMessageView(APIView):
     @extend_schema(
         summary="Enviar mensaje al chatbot",
         description=(
-            "Responde preguntas sobre productos, tallas, colores y stock reales de RM Shop. "
-            "Las preguntas ajenas a la tienda reciben un mensaje fijo. Cada respuesta válida "
-            "descuenta del límite diario del cliente; las respuestas fallidas no. "
+            "Responde preguntas sobre productos, tallas, colores y stock reales de RM Shop, "
+            "recomienda prendas con stock, agrega, modifica o quita productos del carrito del "
+            "cliente con sesión y lo deja listo para pagar (checkout_ready) sin cobrar. Los "
+            "cambios del carrito se aplican solo si la respuesta es válida y se listan en "
+            "actions. Las preguntas ajenas a la tienda reciben un mensaje fijo y los mensajes "
+            "con datos de tarjeta se bloquean sin llamar al modelo (sensitive_data). Cada "
+            "respuesta válida descuenta del límite diario del cliente; las fallidas no. "
             "La conversación no se guarda en el servidor."
         ),
         request=ChatMessageInputSerializer,
