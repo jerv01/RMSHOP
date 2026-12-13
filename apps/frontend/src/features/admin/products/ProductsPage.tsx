@@ -76,7 +76,15 @@ export function ProductsPage() {
                   </div>
                   <h3>{product.name}</h3>
                   <p className="muted text-sm">{product.category.name}</p>
-                  <p className="font-semibold">{formatCOP(Number(product.price))}</p>
+                  <p className="flex flex-wrap items-baseline gap-2">
+                    <span className="font-semibold">{formatCOP(Number(product.price))}</span>
+                    {product.on_sale && product.previous_price && (
+                      <span className="muted text-sm line-through">
+                        {formatCOP(Number(product.previous_price))}
+                      </span>
+                    )}
+                  </p>
+                  {product.on_sale && <span className="badge">En oferta</span>}
                 </div>
                 <div className="flex flex-wrap items-center gap-3 pt-2">
                   <Link className="btn-secondary text-xs" to={`/admin/productos/${product.id}`}>

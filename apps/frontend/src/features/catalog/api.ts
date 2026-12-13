@@ -13,14 +13,19 @@ export function resolveCatalogImageUrl(url: string | null | undefined): string |
   return `${env.apiUrl}${url.startsWith("/") ? "" : "/"}${url}`;
 }
 
-/** Determina si una prenda tiene descuento válido (`previous_price > price`). */
-export function hasValidDiscount(
-  price: string | number,
-  previousPrice: string | number | null | undefined,
+/**
+ * Determina si una prenda debe mostrarse en oferta (HU-6): solo cuando `on_sale` está
+ * activo y existe un `previous_price` válido mayor al precio vigente. Tener un
+ * `previous_price` guardado no basta para activar la oferta.
+ */
+export function hasActiveOffer(
+  product: Pick<CatalogProduct, "on_sale" | "price" | "previous_price">,
 ): boolean {
+  if (product.on_sale !== true) return false;
+  const { previous_price: previousPrice } = product;
   if (previousPrice === null || previousPrice === undefined || String(previousPrice).trim() === "")
     return false;
-  const current = Number(price);
+  const current = Number(product.price);
   const previous = Number(previousPrice);
   return Number.isFinite(current) && Number.isFinite(previous) && previous > current;
 }

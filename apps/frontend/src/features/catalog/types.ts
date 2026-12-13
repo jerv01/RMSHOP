@@ -12,6 +12,8 @@ export interface CatalogProduct {
   description: string;
   price: string;
   previous_price: string | null;
+  /** Oferta efectiva calculada por el backend: `on_sale` activo y `previous_price > price` (HU-6). */
+  on_sale: boolean;
   material: string;
   design?: string | null;
   category: Category;

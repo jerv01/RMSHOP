@@ -23,6 +23,7 @@ const product: Product = {
   material: "Algodón",
   price: "75000",
   previous_price: "90000",
+  on_sale: false,
   category: { id: 1, name: "Camisetas / Tops", slug: "camisetas-tops" },
   status: "draft",
   created_at: "2026-11-04T12:00:00Z",
@@ -101,6 +102,7 @@ describe("HU-33 y HU-34", () => {
         price: "75000",
         material: "Algodón",
         category_id: 1,
+        on_sale: false,
       },
     });
   });
@@ -112,7 +114,7 @@ describe("HU-33 y HU-34", () => {
     await screen.findByText(/Ingresa un precio positivo/);
     expect(api).not.toHaveBeenCalled();
   });
-  it("edita por ID, impide quitar el precio anterior y confirma el archivado", async () => {
+  it("edita por ID, permite quitar el precio anterior y confirma el archivado", async () => {
     api.mockImplementation((path: string, options?: { method: string }) => {
       if (options?.method === "PATCH")
         return Promise.resolve({
@@ -133,10 +135,6 @@ describe("HU-33 y HU-34", () => {
     );
     await screen.findByDisplayValue("Camiseta RM");
     fireEvent.change(screen.getByLabelText(/Precio anterior/), { target: { value: "" } });
-    fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
-    await screen.findByText(/El precio anterior no puede quitarse/);
-    expect(api.mock.calls.some(([, options]) => options?.method === "PATCH")).toBe(false);
-    fireEvent.change(screen.getByLabelText(/Precio anterior/), { target: { value: "95000" } });
     fireEvent.change(screen.getByLabelText("Nombre"), { target: { value: "Nuevo nombre" } });
     fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
     await screen.findByText("Cambios guardados.");
@@ -144,7 +142,11 @@ describe("HU-33 y HU-34", () => {
       "/admin/products/9",
       expect.objectContaining({
         method: "PATCH",
-        json: expect.objectContaining({ name: "Nuevo nombre", previous_price: "95000" }),
+        json: expect.objectContaining({
+          name: "Nuevo nombre",
+          previous_price: null,
+          on_sale: false,
+        }),
       }),
     );
     fireEvent.click(screen.getByRole("button", { name: "Archivar producto" }));
@@ -154,6 +156,81 @@ describe("HU-33 y HU-34", () => {
     await screen.findByText("Listado de sesión");
     expect(api).toHaveBeenCalledWith("/admin/products/9", { method: "DELETE" });
   });
+  it("HU-7: el interruptor En oferta está desactivado por defecto al crear", () => {
+    setup(<ProductCreatePage />);
+    expect(screen.getByRole("checkbox", { name: "En oferta" })).not.toBeChecked();
+  });
+  it("AC-HU-7-1: activa la oferta con un precio anterior mayor y envía on_sale", async () => {
+    api.mockImplementation((path: string, options?: { method: string }) => {
+      if (options?.method === "PATCH") return Promise.resolve({ ...product, on_sale: true });
+      return Promise.resolve(path === "/admin/products/9" ? product : []);
+    });
+    setup(
+      <Routes>
+        <Route path="/admin/productos/:id" element={<ProductEditPage />} />
+      </Routes>,
+      "/admin/productos/9",
+    );
+    await screen.findByDisplayValue("Camiseta RM");
+    fireEvent.click(screen.getByRole("checkbox", { name: "En oferta" }));
+    fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
+    await screen.findByText("Cambios guardados.");
+    expect(api).toHaveBeenCalledWith(
+      "/admin/products/9",
+      expect.objectContaining({
+        method: "PATCH",
+        json: expect.objectContaining({ on_sale: true, previous_price: "90000" }),
+      }),
+    );
+  });
+  it("AC-HU-7-2: desactiva la oferta conservando el precio anterior", async () => {
+    const onSale = { ...product, on_sale: true };
+    api.mockImplementation((path: string, options?: { method: string }) => {
+      if (options?.method === "PATCH") return Promise.resolve({ ...onSale, on_sale: false });
+      return Promise.resolve(path === "/admin/products/9" ? onSale : []);
+    });
+    setup(
+      <Routes>
+        <Route path="/admin/productos/:id" element={<ProductEditPage />} />
+      </Routes>,
+      "/admin/productos/9",
+    );
+    await screen.findByDisplayValue("Camiseta RM");
+    const toggle = screen.getByRole("checkbox", { name: "En oferta" });
+    expect(toggle).toBeChecked();
+    fireEvent.click(toggle);
+    fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
+    await screen.findByText("Cambios guardados.");
+    expect(api).toHaveBeenCalledWith(
+      "/admin/products/9",
+      expect.objectContaining({
+        method: "PATCH",
+        json: expect.objectContaining({ on_sale: false, previous_price: "90000" }),
+      }),
+    );
+  });
+  it.each(["", "75000", "60000"])(
+    "AC-HU-7-3: impide guardar con oferta activa y precio anterior inválido (%s)",
+    async (previousPrice) => {
+      api.mockImplementation((path: string) =>
+        Promise.resolve(path === "/admin/products/9" ? product : []),
+      );
+      setup(
+        <Routes>
+          <Route path="/admin/productos/:id" element={<ProductEditPage />} />
+        </Routes>,
+        "/admin/productos/9",
+      );
+      await screen.findByDisplayValue("Camiseta RM");
+      fireEvent.change(screen.getByLabelText(/Precio anterior/), {
+        target: { value: previousPrice },
+      });
+      fireEvent.click(screen.getByRole("checkbox", { name: "En oferta" }));
+      fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
+      await screen.findByText("El precio anterior debe ser mayor al precio vigente.");
+      expect(api.mock.calls.some(([, options]) => options?.method === "PATCH")).toBe(false);
+    },
+  );
   it("no permite publicar sin fotos", async () => {
     api.mockImplementation((path: string) =>
       Promise.resolve(path === "/admin/products/9" ? product : []),

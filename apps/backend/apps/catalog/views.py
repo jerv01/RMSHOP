@@ -59,8 +59,10 @@ class AdminProductCreateView(APIView):
         description=(
             "Permite al administrador crear una prenda con nombre, descripción, "
             "precio COP, material y categoría inicial. El producto se crea en modo "
-            "borrador (`draft`). Si el catálogo alcanza o supera los 30 productos, "
-            "se retorna una advertencia en el campo `warning`."
+            "borrador (`draft`) y con `on_sale=false` por defecto; si se envía "
+            "`on_sale=true`, `previous_price` debe ser mayor a `price`. Si el catálogo "
+            "alcanza o supera los 30 productos, se retorna una advertencia en el campo "
+            "`warning`."
         ),
         request=ProductCreateSerializer,
         responses={
@@ -79,6 +81,7 @@ class AdminProductCreateView(APIView):
             material=validated_data["material"],
             category=validated_data["category"],
             previous_price=validated_data.get("previous_price"),
+            on_sale=validated_data.get("on_sale", False),
         )
 
         response_data = ProductDetailSerializer(product).data
@@ -109,7 +112,10 @@ class AdminProductDetailView(APIView):
         summary="Actualizar producto en catálogo",
         description=(
             "Permite editar atributos de una prenda (nombre, descripción, precios COP, "
-            "material, categoría y estado). Si cambia el nombre, se actualiza el slug."
+            "material, categoría, estado y `on_sale`). Si cambia el nombre, se actualiza "
+            "el slug. `previous_price: null` limpia el precio anterior; omitirlo lo conserva. "
+            "Con `on_sale=true` el estado final debe cumplir `previous_price > price`; "
+            "desactivar la oferta conserva `previous_price` (HU-7)."
         ),
         request=ProductUpdateSerializer,
         responses={200: ProductDetailSerializer},

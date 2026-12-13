@@ -21,6 +21,7 @@ const sampleProducts: CatalogProduct[] = [
     description: "Camiseta pesada de algodón peinado con estampado frontal.",
     price: "75000",
     previous_price: "90000",
+    on_sale: true,
     material: "Algodón 100% 260g",
     design: "Estampado Lobo RM · Corte Oversize",
     category: { id: 1, name: "Camisetas / Tops", slug: "camisetas-tops" },
@@ -75,6 +76,7 @@ const sampleProducts: CatalogProduct[] = [
     description: "Buzo con capota en algodón perchado para clima fresco.",
     price: "135000",
     previous_price: null,
+    on_sale: false,
     material: "Algodón perchado 320g",
     category: { id: 2, name: "Buzos / Sacos", slug: "buzos-sacos" },
     status: "published",
@@ -379,6 +381,67 @@ describe("HU-3: Ficha de detalle de prenda", () => {
     expect(photos).toHaveLength(1);
     expect(photos[0]).toHaveAttribute("alt", "Buzo Hoodie RM gris");
   });
+});
+
+describe("HU-6: Precio anterior visible solo con la oferta activa", () => {
+  const base = sampleProducts[0];
+
+  function serveOnly(product: CatalogProduct) {
+    productsResponse = () => json([product]);
+    detailResponse = () => json(product);
+  }
+
+  async function expectListing({ offer }: { offer: boolean }) {
+    renderStore("/");
+    const list = await screen.findByRole("region", { name: "Listado de productos" });
+    expect(within(list).getByText(/\$\s?75\.000/)).toBeInTheDocument();
+    if (offer) {
+      expect(within(list).getByText(/\$\s?90\.000/)).toHaveClass("line-through");
+      expect(within(list).getByText("Oferta")).toBeInTheDocument();
+    } else {
+      expect(within(list).queryByText(/\$\s?90\.000/)).not.toBeInTheDocument();
+      expect(within(list).queryByText("Oferta")).not.toBeInTheDocument();
+    }
+  }
+
+  async function expectDetail({ offer }: { offer: boolean }) {
+    renderStore(`/producto/${base.slug}`);
+    const info = await screen.findByRole("region", { name: "Información de la prenda" });
+    expect(within(info).getByText(/\$\s?75\.000/)).toBeInTheDocument();
+    if (offer) {
+      expect(within(info).getByText(/\$\s?90\.000/)).toHaveClass("line-through");
+    } else {
+      expect(within(info).queryByText(/\$\s?90\.000/)).not.toBeInTheDocument();
+    }
+  }
+
+  it("AC-HU-6-1: con on_sale activo y precio anterior mayor muestra ambos precios en listado y ficha", async () => {
+    serveOnly({ ...base, on_sale: true, previous_price: "90000" });
+    await expectListing({ offer: true });
+  });
+
+  it("AC-HU-6-1: la ficha muestra el precio anterior tachado junto al vigente", async () => {
+    serveOnly({ ...base, on_sale: true, previous_price: "90000" });
+    await expectDetail({ offer: true });
+  });
+
+  it("AC-HU-6-2: con on_sale inactivo oculta el precio anterior aunque esté registrado", async () => {
+    serveOnly({ ...base, on_sale: false, previous_price: "90000" });
+    await expectListing({ offer: false });
+  });
+
+  it("AC-HU-6-2: la ficha solo muestra el precio vigente cuando la oferta está desactivada", async () => {
+    serveOnly({ ...base, on_sale: false, previous_price: "90000" });
+    await expectDetail({ offer: false });
+  });
+
+  it.each([null, "", "75000", "60000"])(
+    "AC-HU-6-3: con on_sale activo y precio anterior inválido (%s) solo muestra el precio vigente",
+    async (previousPrice) => {
+      serveOnly({ ...base, on_sale: true, previous_price: previousPrice });
+      await expectListing({ offer: false });
+    },
+  );
 });
 
 describe("HU-59 y HU-60: Diseño adaptable e idioma español", () => {

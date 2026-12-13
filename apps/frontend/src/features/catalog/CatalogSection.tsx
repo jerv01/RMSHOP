@@ -4,7 +4,7 @@ import { formatCOP } from "@/shared/lib/formatCOP";
 import { wolfLogoUrl } from "@/shared/ui/BrandLogo";
 import {
   filterPublishedCatalogProducts,
-  hasValidDiscount,
+  hasActiveOffer,
   isProductInStock,
   resolveCatalogImageUrl,
   useCatalogProducts,
@@ -161,7 +161,7 @@ export function CatalogSection() {
                 ? primaryImage.alt_text?.trim() || product.name
                 : "";
               const inStock = isProductInStock(product);
-              const discounted = hasValidDiscount(product.price, product.previous_price);
+              const discounted = hasActiveOffer(product);
 
               return (
                 <li key={product.id ?? product.slug} className="flex">

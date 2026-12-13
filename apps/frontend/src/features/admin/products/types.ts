@@ -11,6 +11,7 @@ export interface Product {
   description: string;
   price: string;
   previous_price: string | null;
+  on_sale: boolean;
   material: string;
   category: Category;
   status: ProductStatus;
@@ -22,7 +23,8 @@ export interface ProductInput {
   name: string;
   description: string;
   price: string;
-  previous_price?: string;
+  previous_price?: string | null;
+  on_sale?: boolean;
   material: string;
   category_id: number;
   status?: ProductStatus;

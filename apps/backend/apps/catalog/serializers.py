@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
@@ -27,6 +29,7 @@ class ProductCreateSerializer(serializers.Serializer):
         required=False,
         allow_null=True,
     )
+    on_sale = serializers.BooleanField(required=False, default=False)
     material = serializers.CharField(max_length=120)
     category_id = serializers.PrimaryKeyRelatedField(
         queryset=Category.objects.all(),
@@ -48,6 +51,7 @@ class ProductDetailSerializer(serializers.ModelSerializer):
             "description",
             "price",
             "previous_price",
+            "on_sale",
             "material",
             "category",
             "status",
@@ -73,6 +77,7 @@ class ProductUpdateSerializer(serializers.Serializer):
         required=False,
         allow_null=True,
     )
+    on_sale = serializers.BooleanField(required=False)
     material = serializers.CharField(max_length=120, required=False)
     category_id = serializers.PrimaryKeyRelatedField(
         queryset=Category.objects.all(),
@@ -196,6 +201,8 @@ class PublicProductSerializer(serializers.ModelSerializer):
     images = ProductImageSerializer(many=True, read_only=True)
     variants = PublicProductVariantSerializer(many=True, read_only=True)
     in_stock = serializers.SerializerMethodField()
+    previous_price = serializers.SerializerMethodField()
+    on_sale = serializers.SerializerMethodField()
 
     class Meta:
         model = Product
@@ -206,6 +213,7 @@ class PublicProductSerializer(serializers.ModelSerializer):
             "description",
             "price",
             "previous_price",
+            "on_sale",
             "material",
             "category",
             "status",
@@ -215,6 +223,18 @@ class PublicProductSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
+
+    @extend_schema_field(serializers.BooleanField())
+    def get_on_sale(self, obj: Product) -> bool:
+        """Oferta efectiva: `on_sale` activo y `previous_price > price` (HU-6)."""
+        return obj.has_active_offer
+
+    @extend_schema_field(serializers.DecimalField(max_digits=12, decimal_places=0, allow_null=True))
+    def get_previous_price(self, obj: Product) -> str | None:
+        """Solo se expone el precio anterior cuando la oferta está activa (AC-HU-6-2, AC-HU-6-3)."""
+        if not obj.has_active_offer:
+            return None
+        return str(obj.previous_price.quantize(Decimal("1")))
 
     @extend_schema_field(serializers.BooleanField())
     def get_in_stock(self, obj: Product) -> bool:
