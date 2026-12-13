@@ -42,6 +42,10 @@ const buzoReply: ChatReply = {
       ],
     },
   ],
+  actions: [],
+  cart_updated: false,
+  checkout_ready: false,
+  suggest_catalog: false,
   usage: usage(19),
 };
 
@@ -63,8 +67,9 @@ function callsTo(path: string, method = "GET") {
   );
 }
 
-function renderWidget() {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+function renderWidget(
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+) {
   return render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
@@ -205,10 +210,10 @@ describe("HU-50: chatbot solo con sesión", () => {
   it("una respuesta fuera de tema o fallida sugiere navegar el catálogo", async () => {
     chatResponse = () =>
       json({
+        ...buzoReply,
         reply: "Solo puedo ayudarte con productos de RM Shop. Te invito a navegar el catálogo.",
         status: "out_of_scope",
         products: [],
-        usage: usage(19),
       });
     renderWidget();
     await openChat();
@@ -282,5 +287,107 @@ describe("HU-51: límite de uso por cliente", () => {
 
     await waitFor(() => expect(screen.getByLabelText("Escribe tu pregunta")).toBeDisabled());
     expect(callsTo("/chat/messages", "POST")).toHaveLength(0);
+  });
+});
+
+describe("HU-52b: recomendaciones", () => {
+  it("sin opciones con stock, sugiere navegar el catálogo", async () => {
+    chatResponse = () =>
+      json({
+        ...buzoReply,
+        reply: "No tengo prendas disponibles con esas características.",
+        products: [],
+        suggest_catalog: true,
+      });
+    renderWidget();
+    await openChat();
+
+    await ask("Busco algo para el frío en talla XS");
+
+    expect(await screen.findByText(/No tengo prendas disponibles/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Ver catálogo" })).toHaveAttribute("href", "/");
+  });
+});
+
+describe("HU-53 y HU-53b: carrito desde la conversación", () => {
+  it("confirma con datos reales y refresca el carrito cuando el asistente lo cambia", async () => {
+    chatResponse = () =>
+      json({
+        ...buzoReply,
+        reply: "Listo, agregué el buzo negro M a tu carrito.",
+        products: [],
+        actions: [
+          {
+            type: "add",
+            product_name: "Buzo Oversize RM",
+            color: "Negro",
+            size: "M",
+            quantity: 1,
+          },
+        ],
+        cart_updated: true,
+      });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    renderWidget(client);
+    await openChat();
+
+    await ask("Agrega el buzo negro M");
+
+    const confirmations = await screen.findByRole("list", { name: "Cambios en tu carrito" });
+    expect(confirmations).toHaveTextContent("Agregado al carrito: Buzo Oversize RM · Negro · M (1)");
+    expect(screen.getByRole("link", { name: "Ver carrito" })).toHaveAttribute("href", "/carrito");
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["cart", "customer-a"] });
+  });
+
+  it("sin cambios en el carrito no lo vuelve a consultar", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    renderWidget(client);
+    await openChat();
+
+    await ask("¿Hay buzo negro talla M?");
+    await screen.findByText(buzoReply.reply);
+
+    expect(invalidate).not.toHaveBeenCalledWith({ queryKey: ["cart", "customer-a"] });
+    expect(screen.queryByRole("list", { name: "Cambios en tu carrito" })).not.toBeInTheDocument();
+  });
+});
+
+describe("HU-54: carrito listo para el pago", () => {
+  it("muestra el botón «Ir al pago» que abre el checkout", async () => {
+    chatResponse = () =>
+      json({
+        ...buzoReply,
+        reply: "Tu carrito está listo. Usa el botón para pagar en la pasarela.",
+        products: [],
+        checkout_ready: true,
+      });
+    renderWidget();
+    await openChat();
+
+    await ask("Quiero pagar");
+
+    expect(await screen.findByRole("link", { name: "Ir al pago" })).toHaveAttribute(
+      "href",
+      "/checkout",
+    );
+  });
+
+  it("no envía datos de tarjeta, los oculta y recomienda no compartirlos", async () => {
+    renderWidget();
+    await openChat();
+
+    await ask("Págame con 4111 1111 1111 1111");
+
+    expect(await screen.findByText(/no compartas datos de tarjeta/)).toBeInTheDocument();
+    expect(screen.getByText(/Págame con •••• 1111/)).toBeInTheDocument();
+    expect(screen.queryByText(/4111 1111 1111 1111/)).not.toBeInTheDocument();
+    expect(callsTo("/chat/messages", "POST")).toHaveLength(0);
+
+    await ask("¿Hay buzo negro talla M?");
+    await screen.findByText(buzoReply.reply);
+    const body = callsTo("/chat/messages", "POST")[0][1].body as string;
+    expect(body).not.toContain("4111");
   });
 });

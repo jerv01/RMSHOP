@@ -164,3 +164,33 @@ def catalog(db):
         "camiseta": camiseta,
         "blanca_s": blanca_s,
     }
+
+
+@pytest.fixture
+def customer(db):
+    """El cliente de `verify_token` (mismo clerk_user_id), creado antes de la petición."""
+    return UserFactory(
+        clerk_user_id="user_chat",
+        email=PRIVATE_EMAIL,
+        first_name=PRIVATE_FIRST_NAME,
+        last_name=PRIVATE_LAST_NAME,
+    )
+
+
+def put_in_cart(user, variant, quantity=1, *, minutes=15):
+    """Ítem en el carrito con su reserva; `minutes` negativo deja la reserva vencida."""
+    cart, _ = Cart.objects.get_or_create(user=user)
+    item = CartItem.objects.create(cart=cart, variant=variant, quantity=quantity)
+    StockReservation.objects.create(
+        cart_item=item,
+        variant=variant,
+        quantity=quantity,
+        expires_at=timezone.now() + timedelta(minutes=minutes),
+    )
+    return item
+
+
+def tool_response(fake_gemini, call_index: int) -> dict:
+    """Respuesta de herramienta que el backend envió al modelo en la llamada `call_index`."""
+    last = fake_gemini.calls[call_index]["contents"][-1]
+    return last.parts[0].function_response.response

@@ -1,5 +1,6 @@
 import { useAuth } from "@clerk/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { cartKey } from "@/features/cart/api";
 import { ApiError } from "@/shared/api/client";
 import { useApi } from "@/shared/api/useApi";
 import type { ChatReply, ChatUsage, SendChatMessageInput } from "./types";
@@ -31,6 +32,11 @@ export function useSendChatMessage() {
       api<ChatReply>("/chat/messages", { method: "POST", json: input }),
     onSuccess: (reply) => {
       client.setQueryData(chatUsageKey(userId), reply.usage);
+      // El asistente cambió el carrito (HU-53, HU-53b): el contador y la página se refrescan.
+      if (reply.cart_updated) {
+        void client.invalidateQueries({ queryKey: cartKey(userId) });
+        void client.invalidateQueries({ queryKey: ["catalog"] });
+      }
     },
     onError: (error) => {
       if (error instanceof ApiError && error.code === "chat_limit_reached") {
