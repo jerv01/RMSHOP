@@ -1,3 +1,4 @@
+import { useUser } from "@clerk/react";
 import { Link, NavLink, Outlet } from "react-router";
 import { SessionControls } from "@/features/auth/SessionControls";
 import { CartCounter } from "@/features/cart/CartCounter";
@@ -5,7 +6,17 @@ import { ChatWidget } from "@/features/chatbot/ChatWidget";
 import { env } from "@/shared/lib/env";
 import { BrandLogo } from "@/shared/ui/BrandLogo";
 
+const navLinkClass = ({ isActive }: { isActive: boolean }) =>
+  `inline-flex min-h-11 items-center rounded-[2px] border px-3.5 py-2 text-sm font-semibold transition-colors ${
+    isActive
+      ? "border-primary bg-primary text-primary-foreground"
+      : "border-transparent text-foreground hover:bg-surface-alt"
+  }`;
+
 export function StoreLayout() {
+  const { user } = useUser();
+  const isAdmin = user?.publicMetadata.role === "admin";
+
   return (
     <div className="flex min-h-screen flex-col overflow-x-hidden bg-background text-foreground">
       <a href="#contenido" className="skip-link">
@@ -31,19 +42,16 @@ export function StoreLayout() {
               <BrandLogo subtitle="Moda urbana · Valle del Cauca" />
             </Link>
             <nav aria-label="Navegación principal">
-              <NavLink
-                to="/"
-                end
-                className={({ isActive }) =>
-                  `inline-flex min-h-11 items-center rounded-[2px] border px-3.5 py-2 text-sm font-semibold transition-colors ${
-                    isActive
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : "border-transparent text-foreground hover:bg-surface-alt"
-                  }`
-                }
-              >
-                Catálogo
-              </NavLink>
+              <div className="flex flex-wrap items-center gap-2">
+                <NavLink to="/" end className={navLinkClass}>
+                  Catálogo
+                </NavLink>
+                {isAdmin && (
+                  <NavLink to="/admin/productos" className={navLinkClass}>
+                    Panel de administración
+                  </NavLink>
+                )}
+              </div>
             </nav>
           </div>
           <div className="flex flex-wrap items-center gap-2">

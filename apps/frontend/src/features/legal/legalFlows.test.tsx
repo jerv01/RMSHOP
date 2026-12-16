@@ -19,6 +19,7 @@ const authState = vi.hoisted(() => ({
 vi.mock("@clerk/react", () => ({
   useAuth: () => authState,
   useClerk: () => ({ signOut: vi.fn() }),
+  useUser: () => ({ user: { publicMetadata: {} } }),
 }));
 
 vi.mock("@mercadopago/sdk-react", () => ({

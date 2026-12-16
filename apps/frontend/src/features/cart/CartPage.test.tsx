@@ -18,6 +18,7 @@ const session = vi.hoisted(() => ({
 vi.mock("@clerk/react", () => ({
   useAuth: () => session,
   useClerk: () => ({ signOut: vi.fn() }),
+  useUser: () => ({ user: { publicMetadata: {} } }),
 }));
 
 const first: CartItem = {

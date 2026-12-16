@@ -1,8 +1,11 @@
 import { useAuth, useClerk } from "@clerk/react";
 import { Link } from "react-router";
 
-/** Acceso a la sesión en el encabezado: "Ingresar" y "Registrarse", o "Cerrar sesión". */
-export function SessionControls() {
+/**
+ * Acceso a la sesión en el encabezado: "Ingresar" y "Registrarse", o "Cerrar sesión".
+ * `showOrders={false}` oculta "Mis pedidos" (el panel de administración no lo necesita).
+ */
+export function SessionControls({ showOrders = true }: { showOrders?: boolean }) {
   const { isLoaded, isSignedIn } = useAuth();
   const { signOut } = useClerk();
 
@@ -29,9 +32,11 @@ export function SessionControls() {
 
   return (
     <nav aria-label="Cuenta del cliente" className="flex flex-wrap items-center gap-2">
-      <Link to="/pedidos" className="btn-secondary">
-        Mis pedidos
-      </Link>
+      {showOrders && (
+        <Link to="/pedidos" className="btn-secondary">
+          Mis pedidos
+        </Link>
+      )}
       <button
         type="button"
         onClick={() => void signOut()}

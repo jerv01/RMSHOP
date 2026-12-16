@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { env, instagramProfileUrl } from "@/shared/lib/env";
 import { StoreLayout } from "./StoreLayout";
 
+vi.mock("@clerk/react", () => ({ useUser: () => ({ user: { publicMetadata: {} } }) }));
 vi.mock("@/features/auth/SessionControls", () => ({ SessionControls: () => null }));
 vi.mock("@/features/cart/CartCounter", () => ({ CartCounter: () => null }));
 vi.mock("@/features/chatbot/ChatWidget", () => ({ ChatWidget: () => null }));

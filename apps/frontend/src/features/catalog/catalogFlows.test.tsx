@@ -8,9 +8,12 @@ import { CatalogSection } from "./CatalogSection";
 import { ProductDetailPage } from "./ProductDetailPage";
 import type { CatalogProduct } from "./types";
 
+let currentRole: string | undefined;
+
 vi.mock("@clerk/react", () => ({
   useAuth: () => ({ isLoaded: true, isSignedIn: false }),
   useClerk: () => ({ signOut: vi.fn() }),
+  useUser: () => ({ user: { publicMetadata: { role: currentRole } } }),
 }));
 
 const sampleProducts: CatalogProduct[] = [
@@ -147,6 +150,7 @@ beforeEach(() => {
     return json(found);
   };
 
+  currentRole = undefined;
   fetchMock.mockReset();
   fetchMock.mockImplementation(async (url: string) => {
     const parsed = new URL(url, "http://localhost:8000");
@@ -275,6 +279,26 @@ describe("Exploración del catálogo público sin registro", () => {
     expect(items).toHaveLength(30);
     expect(within(list).getByText("Prenda RM #1")).toBeInTheDocument();
     expect(within(list).getByText("Prenda RM #30")).toBeInTheDocument();
+  });
+});
+
+describe("Acceso al panel desde el catálogo", () => {
+  it("muestra el botón del panel a un administrador", async () => {
+    currentRole = "admin";
+    renderStore("/");
+
+    const nav = await screen.findByRole("navigation", { name: "Navegación principal" });
+    expect(within(nav).getByRole("link", { name: "Catálogo" })).toBeInTheDocument();
+    expect(within(nav).getByRole("link", { name: "Panel de administración" })).toHaveAttribute(
+      "href",
+      "/admin/productos",
+    );
+  });
+
+  it("no muestra el botón a un visitante ni a un cliente", async () => {
+    renderStore("/");
+    await screen.findByRole("region", { name: "Listado de productos" });
+    expect(screen.queryByRole("link", { name: "Panel de administración" })).not.toBeInTheDocument();
   });
 });
 
