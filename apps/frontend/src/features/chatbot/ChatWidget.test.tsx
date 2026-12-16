@@ -67,9 +67,7 @@ function callsTo(path: string, method = "GET") {
   );
 }
 
-function renderWidget(
-  client = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
-) {
+function renderWidget(client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
   return render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
@@ -110,7 +108,7 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllGlobals());
 
-describe("HU-50: chatbot solo con sesión", () => {
+describe("chatbot solo con sesión", () => {
   it("invita al visitante a iniciar sesión sin abrir la conversación ni llamar a la API", async () => {
     Object.assign(session, { isSignedIn: false, userId: null });
     renderWidget();
@@ -248,7 +246,7 @@ describe("HU-50: chatbot solo con sesión", () => {
   });
 });
 
-describe("HU-51: límite de uso por cliente", () => {
+describe("límite de uso por cliente", () => {
   it("el último mensaje permitido se responde y luego se deshabilita el envío", async () => {
     usageResponse = () => json(usage(1));
     chatResponse = () => json({ ...buzoReply, usage: usage(0) });
@@ -290,7 +288,7 @@ describe("HU-51: límite de uso por cliente", () => {
   });
 });
 
-describe("HU-52b: recomendaciones", () => {
+describe("recomendaciones", () => {
   it("sin opciones con stock, sugiere navegar el catálogo", async () => {
     chatResponse = () =>
       json({
@@ -309,7 +307,7 @@ describe("HU-52b: recomendaciones", () => {
   });
 });
 
-describe("HU-53 y HU-53b: carrito desde la conversación", () => {
+describe("carrito desde la conversación", () => {
   it("confirma con datos reales y refresca el carrito cuando el asistente lo cambia", async () => {
     chatResponse = () =>
       json({
@@ -335,7 +333,9 @@ describe("HU-53 y HU-53b: carrito desde la conversación", () => {
     await ask("Agrega el buzo negro M");
 
     const confirmations = await screen.findByRole("list", { name: "Cambios en tu carrito" });
-    expect(confirmations).toHaveTextContent("Agregado al carrito: Buzo Oversize RM · Negro · M (1)");
+    expect(confirmations).toHaveTextContent(
+      "Agregado al carrito: Buzo Oversize RM · Negro · M (1)",
+    );
     expect(screen.getByRole("link", { name: "Ver carrito" })).toHaveAttribute("href", "/carrito");
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ["cart", "customer-a"] });
   });
@@ -354,7 +354,7 @@ describe("HU-53 y HU-53b: carrito desde la conversación", () => {
   });
 });
 
-describe("HU-54: carrito listo para el pago", () => {
+describe("carrito listo para el pago", () => {
   it("muestra el botón «Ir al pago» que abre el checkout", async () => {
     chatResponse = () =>
       json({

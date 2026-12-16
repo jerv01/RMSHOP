@@ -1,4 +1,4 @@
-"""HU-54: dejar el carrito listo para pagar sin procesar pagos."""
+"""Dejar el carrito listo para pagar sin procesar pagos."""
 
 import logging
 
@@ -26,7 +26,7 @@ def _post(api_client, message, history=None):
 
 @pytest.mark.django_db
 def test_cart_with_items_goes_to_checkout(api_client, verify_token, fake_gemini, catalog, customer):
-    """AC-HU-54-1: con ítems, el chatbot lleva al checkout sin cobrar."""
+    """Con ítems, el chatbot lleva al checkout sin cobrar."""
     put_in_cart(customer, catalog["negro_m"])
     fake_gemini.queue(
         call_turn("prepare_checkout"),
@@ -42,7 +42,7 @@ def test_cart_with_items_goes_to_checkout(api_client, verify_token, fake_gemini,
 
 @pytest.mark.django_db
 def test_empty_cart_is_reported(api_client, verify_token, fake_gemini, catalog, customer):
-    """AC-HU-54-2: carrito vacío: se informa que no hay productos."""
+    """Carrito vacío: se informa que no hay productos."""
     fake_gemini.queue(call_turn("prepare_checkout"), text_turn("Tu carrito está vacío."))
 
     body = _post(api_client, "Quiero pagar")
@@ -59,7 +59,7 @@ def test_empty_cart_is_reported(api_client, verify_token, fake_gemini, catalog, 
 def test_expired_reservation_is_checked_again_and_renewed(
     api_client, verify_token, fake_gemini, catalog, customer
 ):
-    """AC-HU-54-3: reserva vencida con stock: se avisa y se vuelve a reservar."""
+    """Reserva vencida con stock: se avisa y se vuelve a reservar."""
     item = put_in_cart(customer, catalog["negro_m"], minutes=-5)
     fake_gemini.queue(
         call_turn("prepare_checkout"),
@@ -80,7 +80,7 @@ def test_expired_reservation_is_checked_again_and_renewed(
 def test_expired_reservation_without_stock_blocks_checkout(
     api_client, verify_token, fake_gemini, catalog, customer
 ):
-    """AC-HU-54-3: si al re-verificar ya no hay stock, se avisa y no se va al pago."""
+    """Si al re-verificar ya no hay stock, se avisa y no se va al pago."""
     put_in_cart(customer, catalog["gris_m"], minutes=-5)  # La otra reserva vigente ocupa la unidad.
     fake_gemini.queue(
         call_turn("prepare_checkout"),
@@ -97,7 +97,7 @@ def test_expired_reservation_without_stock_blocks_checkout(
 
 
 def test_no_payment_tool_is_offered_to_the_model():
-    """AC-HU-54-4: no existe herramienta para cobrar; solo para preparar el checkout."""
+    """No existe herramienta para cobrar; solo para preparar el checkout."""
     names = {
         declaration.name for declaration in services.TOOL_DECLARATIONS[0].function_declarations
     }
@@ -116,7 +116,7 @@ def test_system_prompt_forbids_processing_payments():
 def test_card_data_is_blocked_without_calling_the_model(
     api_client, verify_token, fake_gemini, customer, caplog
 ):
-    """AC-HU-54-5: no se usa ni almacena, y se recomienda no compartirla."""
+    """No se usa ni almacena, y se recomienda no compartirla."""
     with caplog.at_level(logging.DEBUG, logger="apps.chatbot"):
         body = _post(api_client, f"Págame con esta tarjeta {CARD} cvv 123")
 

@@ -43,7 +43,7 @@ def add_to_cart(
 ) -> tuple[CartItem, StockReservation]:
     """Agrega una cantidad de una variante al carrito del usuario con reserva atómica de stock.
 
-    Reglas de negocio (HU-13):
+    Reglas de negocio:
     - Concurrencia atómica con select_for_update.
     - La cantidad debe ser mayor o igual a 1.
     - La variante debe existir y su producto estar en estado PUBLISHED.
@@ -124,12 +124,12 @@ def add_to_cart(
 def remove_from_cart(*, user: User, item_id: int) -> Cart:
     """Elimina un ítem del carrito del usuario y libera su reserva de stock.
 
-    Reglas de negocio (HU-14):
+    Reglas de negocio:
     - Busca el CartItem asegurando pertenencia al carrito del usuario (cart__user=user).
     - Si no existe, lanza CartItem.DoesNotExist.
     - Al eliminar el CartItem, la base de datos elimina por CASCADE la StockReservation asociada,
       liberando inmediatamente el stock para otros clientes.
-    - Si la reserva ya expiró, la eliminación procede normalmente sin error (AC-HU-14-2).
+    - Si la reserva ya expiró, la eliminación procede normalmente sin error.
     - Retorna la instancia de Cart del usuario.
     """
     try:
@@ -157,8 +157,8 @@ def update_cart_item_quantity(
 ) -> tuple[CartItem, StockReservation]:
     """Modifica la cantidad de un ítem existente en el carrito del usuario.
 
-    Reglas de negocio (HU-15):
-    - La cantidad debe ser mayor o igual a 1 (AC-HU-15-3).
+    Reglas de negocio:
+    - La cantidad debe ser mayor o igual a 1.
     - Busca el CartItem asegurando pertenencia al carrito del usuario (cart__user=user).
       Si no existe, lanza CartItem.DoesNotExist.
     - Adquiere bloqueo a nivel de fila en la variante con select_for_update(of=("self",)).
@@ -236,14 +236,14 @@ def convert_reservation_to_sale(
     admin_user: User | None = None,
     order_reference: str = "",
 ) -> StockMovement:
-    """Convierte una reserva activa en una venta definitiva descontando stock físico (AC-HU-17-3).
+    """Convierte una reserva activa en una venta definitiva descontando stock físico.
 
-    Reglas de negocio (HU-17 y HU-37):
+    Reglas de negocio:
     - Concurrencia atómica con select_for_update en ProductVariant.
     - Valida que la reserva exista y esté activa (expires_at > now). Si expiró,
       lanza ApiError(code="reservation_expired").
     - Descuenta reservation.quantity del stock_quantity físico de la variante.
-    - Crea un StockMovement de auditoría con delta negativo y motivo de venta (HU-37).
+    - Crea un StockMovement de auditoría con delta negativo y motivo de venta.
     - Elimina la reserva de stock y el CartItem asociado (el stock no se libera, se consolida).
     - Retorna la instancia de StockMovement creada.
     """
@@ -310,9 +310,9 @@ def convert_cart_to_sale(
     admin_user: User | None = None,
     order_reference: str = "",
 ) -> list[StockMovement]:
-    """Convierte todas las reservas activas de un carrito en ventas definitivas (AC-HU-17-3).
+    """Convierte todas las reservas activas de un carrito en ventas definitivas.
 
-    Reglas de negocio (HU-17 y HU-37):
+    Reglas de negocio:
     - Bloqueo en orden canónico por variant_id ascendente para prevenir deadlocks.
     - Re-consulta y bloqueo de CartItem y StockReservation DESPUÉS de bloquear ProductVariant
       para prevenir race conditions / double-spend ante checkouts concurrentes.
@@ -414,7 +414,7 @@ def convert_cart_to_sale(
 
 @transaction.atomic
 def release_expired_reservations(*, delete_cart_items: bool = False) -> int:
-    """Libera y elimina reservas de stock que hayan superado su tiempo de expiración (HU-18).
+    """Libera y elimina reservas de stock que hayan superado su tiempo de expiración.
 
     Reglas de negocio y concurrencia:
     - Identifica reservas con expires_at <= timezone.now().
@@ -458,7 +458,7 @@ def re_reserve_cart_item(
     user: User,
     item_id: int,
 ) -> tuple[CartItem, StockReservation]:
-    """Re-reserva o confirma de nuevo el stock para un ítem del carrito cuya reserva expiró (HU-18).
+    """Re-reserva o confirma de nuevo el stock para un ítem del carrito cuya reserva expiró.
 
     Jerarquía estricta de bloqueos (evita interbloqueos/deadlocks):
     - Nivel 1: ProductVariant bloqueado atómicamente con select_for_update(of=('self',)).

@@ -1,4 +1,4 @@
-"""AC-HU-52-5 y AC-HU-50-5: privacidad de la conversación."""
+"""Privacidad de la conversación."""
 
 import logging
 

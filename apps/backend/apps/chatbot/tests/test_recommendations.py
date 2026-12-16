@@ -1,4 +1,4 @@
-"""HU-52b: recomendaciones de prendas con stock según talla y color."""
+"""Recomendaciones de prendas con stock según talla y color."""
 
 import pytest
 from django.db import connection
@@ -15,7 +15,7 @@ def context():
 
 @pytest.mark.django_db
 def test_recommends_only_variants_with_stock_in_the_requested_size(catalog, context):
-    """AC-HU-52b-1: solo variantes reales con stock (negro L agotado, gris M reservado)."""
+    """Solo variantes reales con stock (negro L agotado, gris M reservado)."""
     result = tools.recommend_products(context=context, query="algo para el frío", size="M")
 
     assert result["found"] is True
@@ -36,7 +36,7 @@ def test_use_synonyms_find_garments_without_naming_them(catalog, context):
 
 @pytest.mark.django_db
 def test_no_matches_suggests_the_catalog(catalog, context):
-    """AC-HU-52b-2: sin coincidencias con stock, se informa y se sugiere el catálogo."""
+    """Sin coincidencias con stock, se informa y se sugiere el catálogo."""
     result = tools.recommend_products(context=context, query="buzo", size="S")
 
     assert result["found"] is False
@@ -46,7 +46,7 @@ def test_no_matches_suggests_the_catalog(catalog, context):
 
 @pytest.mark.django_db
 def test_vague_request_asks_for_details(catalog, context):
-    """AC-HU-52b-3: una petición muy vaga pide aclarar o sugiere el catálogo."""
+    """Una petición muy vaga pide aclarar o sugiere el catálogo."""
     result = tools.recommend_products(context=context, query="recomiéndame algo bonito")
 
     assert result["vague"] is True
@@ -69,7 +69,7 @@ def test_api_returns_suggest_catalog_flag(api_client, verify_token, fake_gemini,
 
 @pytest.mark.django_db
 def test_reply_with_invented_product_is_not_shown(api_client, verify_token, fake_gemini, catalog):
-    """AC-HU-52b-4: un precio que no salió del catálogo delata un producto inventado."""
+    """Un precio que no salió del catálogo delata un producto inventado."""
     fake_gemini.queue(
         call_turn("recommend_products", query="buzo", size="M"),
         text_turn("Te recomiendo la Chaqueta Polar RM por $ 89.000."),
@@ -109,7 +109,7 @@ def test_prices_without_any_tool_result_are_rejected(api_client, verify_token, f
 def test_recommendation_does_not_read_purchase_history(
     api_client, verify_token, fake_gemini, catalog
 ):
-    """AC-HU-52b-5: la recomendación no consulta pedidos del cliente."""
+    """La recomendación no consulta pedidos del cliente."""
     fake_gemini.queue(
         call_turn("recommend_products", query="buzo", size="M"),
         text_turn("Te recomiendo el Buzo Oversize RM."),

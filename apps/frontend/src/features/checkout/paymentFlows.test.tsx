@@ -322,8 +322,8 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllGlobals());
 
-describe("HU-19, HU-20, HU-21, HU-22, HU-23 y HU-24: Flujos de pago y resultado del pedido", () => {
-  it("HU-62b: recorre carrito, checkout y pago simulado solo con teclado sin duplicar pedidos", async () => {
+describe("Flujos de pago y resultado del pedido", () => {
+  it("recorre carrito, checkout y pago simulado solo con teclado sin duplicar pedidos", async () => {
     mountApp("/carrito");
     const user = userEvent.setup();
     async function tabTo(control: HTMLElement) {
@@ -352,7 +352,7 @@ describe("HU-19, HU-20, HU-21, HU-22, HU-23 y HU-24: Flujos de pago y resultado 
       recipient_name: "Ana Pérez",
     });
   });
-  it("AC-HU-19-1 y HU-22: inicializa el Card Payment Brick con es-CO, paga con token de tarjeta débito y muestra Pago aprobado sin opción de cancelar", async () => {
+  it("inicializa el Card Payment Brick con es-CO, paga con token de tarjeta débito y muestra Pago aprobado sin opción de cancelar", async () => {
     mountApp("/checkout");
 
     // Verifica que el resumen sume prenda ($ 100.000) + envío Cali ($ 5.000) = $ 105.000
@@ -388,7 +388,7 @@ describe("HU-19, HU-20, HU-21, HU-22, HU-23 y HU-24: Flujos de pago y resultado 
     expect(sessionStorage.length).toBe(0);
   });
 
-  it("AC-HU-19-2: rechaza tarjetas de crédito informando que solo se acepta débito y conserva el pedido Pendiente de Pago sin recrearlo", async () => {
+  it("rechaza tarjetas de crédito informando que solo se acepta débito y conserva el pedido Pendiente de Pago sin recrearlo", async () => {
     payResponse = (body) => {
       if (body.payment_type === "credit_card") {
         return json(
@@ -423,7 +423,7 @@ describe("HU-19, HU-20, HU-21, HU-22, HU-23 y HU-24: Flujos de pago y resultado 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Solo se aceptan tarjetas débito. Intenta con una tarjeta débito Visa o Mastercard.",
     );
-    // El pedido RM-000001 ya fue creado y se muestra en estado "Pendiente de Pago" (HU-21)
+    // El pedido RM-000001 ya fue creado y se muestra en estado "Pendiente de Pago"
     expect(screen.getByLabelText("Estado actual del pedido")).toHaveTextContent(
       "Pendiente de Pago",
     );
@@ -457,7 +457,7 @@ describe("HU-19, HU-20, HU-21, HU-22, HU-23 y HU-24: Flujos de pago y resultado 
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
-  it("AC-HU-20-1: inicia pago con PSE seleccionando banco, muestra enlace de redirección en Pendiente de Pago y aprueba al sincronizar", async () => {
+  it("inicia pago con PSE seleccionando banco, muestra enlace de redirección en Pendiente de Pago y aprueba al sincronizar", async () => {
     payResponse = () =>
       json(
         {
@@ -541,7 +541,7 @@ describe("HU-19, HU-20, HU-21, HU-22, HU-23 y HU-24: Flujos de pago y resultado 
     expect(screen.getByText("Estado: Pago aprobado")).toBeInTheDocument();
   });
 
-  it("AC-HU-21-2 y AC-HU-21-3: maneja caída de la pasarela (503) manteniendo el pedido consistente y permite reintentar con nueva clave de idempotencia sin doble cobro", async () => {
+  it("maneja caída de la pasarela (503) manteniendo el pedido consistente y permite reintentar con nueva clave de idempotencia sin doble cobro", async () => {
     let attempts = 0;
     payResponse = () => {
       attempts += 1;
@@ -588,7 +588,7 @@ describe("HU-19, HU-20, HU-21, HU-22, HU-23 y HU-24: Flujos de pago y resultado 
     expect(callsTo("/checkout", "POST")).toHaveLength(1);
   });
 
-  it("AC-HU-20-2 y HU-23: ante pago rechazado muestra el pedido Cancelado, oculta códigos técnicos de la pasarela, lista ambos estados en el historial y permite iniciar un nuevo pedido", async () => {
+  it("ante pago rechazado muestra el pedido Cancelado, oculta códigos técnicos de la pasarela, lista ambos estados en el historial y permite iniciar un nuevo pedido", async () => {
     syncResponse = () =>
       json({
         order: buildOrder({
@@ -642,7 +642,7 @@ describe("HU-19, HU-20, HU-21, HU-22, HU-23 y HU-24: Flujos de pago y resultado 
     expect(alert).toHaveTextContent(
       /Tu pago fue rechazado y el pedido se canceló automáticamente/i,
     );
-    // Verifica que NO se exponga el código técnico en inglés de MercadoPago (HU-23 / HU-60)
+    // Verifica que NO se exponga el código técnico en inglés de MercadoPago
     expect(screen.queryByText(/cc_rejected_insufficient_amount/i)).not.toBeInTheDocument();
 
     const history = screen.getByRole("list", { name: "Historial del pedido" });
@@ -650,12 +650,12 @@ describe("HU-19, HU-20, HU-21, HU-22, HU-23 y HU-24: Flujos de pago y resultado 
     expect(within(history).getByText("Pago rechazado")).toBeInTheDocument();
     expect(within(history).getByText("Cancelado")).toBeInTheDocument();
 
-    // AC-HU-23-3: Permite iniciar un nuevo pedido volviendo al catálogo
+    // Permite iniciar un nuevo pedido volviendo al catálogo
     await userEvent.click(screen.getByRole("link", { name: "Iniciar un nuevo pedido" }));
     expect(await screen.findByRole("heading", { name: "Catálogo Público RM" })).toBeInTheDocument();
   });
 
-  it("HU-24: refleja la cancelación automática tras 30 minutos sin respuesta en el detalle y en el listado de Mis pedidos", async () => {
+  it("refleja la cancelación automática tras 30 minutos sin respuesta en el detalle y en el listado de Mis pedidos", async () => {
     syncResponse = () =>
       json({
         order: buildOrder({

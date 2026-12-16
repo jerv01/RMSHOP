@@ -36,7 +36,7 @@ def test_public_data_policy_returns_document_without_whatsapp(api_client):
     assert body["title"]
     assert body["content"]
     assert body["updated_at"]
-    # AC-HU-58-3: WhatsApp nunca aparece en tratamiento de datos personales.
+    # WhatsApp nunca aparece en tratamiento de datos personales.
     assert body["post_sale_contact"] is None
 
 

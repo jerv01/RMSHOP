@@ -6,10 +6,10 @@ from apps.catalog.models import Product, ProductStatus, ProductVariant
 
 
 def published_products_queryset() -> QuerySet[Product]:
-    """Retorna únicamente productos publicados que tienen al menos una variante (HU-1).
+    """Retorna únicamente productos publicados que tienen al menos una variante.
 
-    Calcula el stock disponible al vuelo descontando reservas activas (HU-17). Lo comparten
-    el catálogo público y el chatbot (HU-52), así ambos informan el mismo stock.
+    Calcula el stock disponible al vuelo descontando reservas activas. Lo comparten
+    el catálogo público y el chatbot, así ambos informan el mismo stock.
     """
     now = timezone.now()
     active_reserved_expr = Coalesce(

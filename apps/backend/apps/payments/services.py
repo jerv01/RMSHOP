@@ -1,4 +1,4 @@
-"""Pagos de pedidos con MercadoPago (HU-19 tarjeta débito, HU-20 PSE, HU-21 pendiente de pago)."""
+"""Pagos de pedidos con MercadoPago: tarjeta débito, PSE y pedidos pendientes de pago."""
 
 import logging
 import math
@@ -35,7 +35,7 @@ from apps.users.models import User
 
 logger = logging.getLogger(__name__)
 
-# Solo tarjetas débito (AC-HU-19-2). Ids de MercadoPago Colombia.
+# Solo tarjetas débito. Ids de MercadoPago Colombia.
 DEBIT_PAYMENT_METHOD_IDS = {"debvisa", "debmaster"}
 ONLY_DEBIT_MESSAGE = (
     "Solo se aceptan tarjetas débito. Intenta con una tarjeta débito Visa o Mastercard."
@@ -107,7 +107,7 @@ def apply_mp_order(*, payment: Payment, mp_order: dict) -> Payment:
     """Aplica una respuesta de MercadoPago al pago y al pedido.
 
     Idempotente: se puede llamar varias veces con la misma orden (sync repetido, y más adelante
-    el webhook de HU-22) sin duplicar transiciones ni devoluciones de stock, porque los
+    el webhook) sin duplicar transiciones ni devoluciones de stock, porque los
     servicios de pedidos solo actúan si el pedido sigue en el estado esperado.
     """
     order = Order.objects.select_for_update(of=("self",)).get(pk=payment.order_id)
@@ -153,7 +153,7 @@ def apply_mp_order(*, payment: Payment, mp_order: dict) -> Payment:
             approve_order_payment(order=order, note=note)
         else:
             # Aprobación de un pedido que ya no está pendiente (p. ej. cancelado por tiempo).
-            # No se reactiva; queda para revisión del administrador (AC-HU-22-2, AC-HU-24-3).
+            # No se reactiva; queda para revisión del administrador.
             # shortcut: se revisa con Payment.objects.filter(needs_review=True), sin pantalla;
             # mostrarlo en el panel cuando exista la gestión de pedidos del administrador.
             payment.needs_review = True
@@ -186,7 +186,7 @@ def apply_mp_order(*, payment: Payment, mp_order: dict) -> Payment:
 
 
 def _validate_debit_card(data: dict) -> None:
-    """Rechaza tarjetas de crédito o no aceptadas antes de llamar a MercadoPago (AC-HU-19-2)."""
+    """Rechaza tarjetas de crédito o no aceptadas antes de llamar a MercadoPago."""
     if (
         data.get("payment_method_id") not in DEBIT_PAYMENT_METHOD_IDS
         or data.get("payment_type", "debit_card") != "debit_card"
@@ -309,7 +309,7 @@ def _register_payment_attempt(*, user: User, order_number: str, method: str) -> 
     """Valida que el pedido se pueda pagar y registra el intento, con el pedido bloqueado.
 
     El bloqueo y la restricción única de pago activo garantizan que dos clics o dos pestañas
-    no generen dos cobros (AC-HU-21-3).
+    no generen dos cobros.
     """
     order = _get_customer_order_for_update(user=user, order_number=order_number)
     if order.status != OrderStatus.PENDING_PAYMENT:
@@ -350,7 +350,7 @@ def start_payment(
     payer_email: str,
     ip_address: str | None = None,
 ) -> Payment:
-    """Inicia el pago de un pedido «Pendiente de Pago» en MercadoPago (HU-19, HU-20, HU-21).
+    """Inicia el pago de un pedido «Pendiente de Pago» en MercadoPago.
 
     Reglas de negocio:
     - Tarjeta: solo débito (debvisa/debmaster); el token lo genera el Card Payment Brick en el
@@ -358,7 +358,7 @@ def start_payment(
     - Se registra el intento antes de llamar a MercadoPago, fuera del bloqueo del pedido, y se
       envía su idempotency_key como X-Idempotency-Key.
     - Si MercadoPago no responde o falla, el intento queda en `error`, el pedido sigue
-      «Pendiente de Pago» y se puede reintentar (AC-HU-21-2).
+      «Pendiente de Pago» y se puede reintentar.
     - La respuesta se aplica con apply_mp_order: aprobado, rechazado (cancela y devuelve stock)
       o pendiente (PSE devuelve la URL del banco).
     """
@@ -417,10 +417,10 @@ def sync_order_payment(*, order: Order) -> Payment | None:
 
 
 def handle_mp_webhook(*, mp_order_id: str) -> Payment | None:
-    """Aplica una notificación de MercadoPago (HU-22, HU-23) sin confiar en su cuerpo.
+    """Aplica una notificación de MercadoPago sin confiar en su cuerpo.
 
     El estado se lee de MercadoPago con el id notificado. Un id que no es de un pago nuestro
-    se ignora. Idempotente: una notificación repetida no cambia nada (AC-HU-22-3).
+    se ignora. Idempotente: una notificación repetida no cambia nada.
     """
     payment = Payment.objects.filter(mp_order_id=mp_order_id).first()
     if payment is None:
@@ -430,10 +430,10 @@ def handle_mp_webhook(*, mp_order_id: str) -> Payment | None:
 
 
 def cancel_expired_orders() -> int:
-    """Cancela los pedidos «Pendiente de Pago» cuya ventana de 30 minutos venció (HU-24).
+    """Cancela los pedidos «Pendiente de Pago» cuya ventana de 30 minutos venció.
 
     Antes de cancelar consulta MercadoPago: si el pago ya tiene respuesta, se aplica esa
-    respuesta y no se cancela por tiempo (AC-HU-24-2). El stock se devuelve una sola vez
+    respuesta y no se cancela por tiempo. El stock se devuelve una sola vez
     porque cancel_order solo actúa sobre pedidos que siguen pendientes. Un fallo de
     MercadoPago en un pedido no detiene a los demás; se reintenta en la siguiente corrida.
     """

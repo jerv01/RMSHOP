@@ -14,7 +14,7 @@ export function resolveCatalogImageUrl(url: string | null | undefined): string |
 }
 
 /**
- * Determina si una prenda debe mostrarse en oferta (HU-6): solo cuando `on_sale` está
+ * Determina si una prenda debe mostrarse en oferta: solo cuando `on_sale` está
  * activo y existe un `previous_price` válido mayor al precio vigente. Tener un
  * `previous_price` guardado no basta para activar la oferta.
  */
@@ -39,7 +39,7 @@ export function isProductInStock(product: CatalogProduct): boolean {
   return false;
 }
 
-/** Filtra únicamente prendas publicadas con variantes publicadas y sin duplicados (HU-1). */
+/** Filtra únicamente prendas publicadas con variantes publicadas y sin duplicados. */
 export function filterPublishedCatalogProducts(products: CatalogProduct[]): CatalogProduct[] {
   const seen = new Set<number | string>();
   const result: CatalogProduct[] = [];

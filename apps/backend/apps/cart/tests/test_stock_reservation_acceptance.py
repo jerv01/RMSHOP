@@ -95,14 +95,14 @@ def single_stock_product(db):
 
 
 # ---------------------------------------------------------------------------
-# AC-HU-17-1: Camino Feliz
+# Camino Feliz
 # Dada una variante con stock 1, cuando el cliente A la agrega,
 # entonces queda reservada y el cliente B la ve agotada.
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.django_db
-def test_ac_hu_17_1_variant_with_stock_1_reserved_by_client_a_is_sold_out_for_client_b(
+def test_variant_with_stock_1_reserved_by_client_a_is_sold_out_for_client_b(
     client_a_api, client_b_api, single_stock_product
 ):
     product, variant = single_stock_product
@@ -153,16 +153,14 @@ def test_ac_hu_17_1_variant_with_stock_1_reserved_by_client_a_is_sold_out_for_cl
 
 
 # ---------------------------------------------------------------------------
-# AC-HU-17-2: Alternativo / Error
+# Alternativo / Error
 # Dada una reserva vigente de A, cuando B intenta agregar la misma unidad,
 # entonces se informa que no hay disponibilidad.
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.django_db
-def test_ac_hu_17_2_client_b_cannot_add_reserved_variant(
-    client_a_api, client_b_api, single_stock_product
-):
+def test_client_b_cannot_add_reserved_variant(client_a_api, client_b_api, single_stock_product):
     product, variant = single_stock_product
 
     # Cliente A reserva la unidad disponible
@@ -190,7 +188,7 @@ def test_ac_hu_17_2_client_b_cannot_add_reserved_variant(
 
 
 @pytest.mark.django_db(transaction=True)
-def test_ac_hu_17_2_concurrency_two_clients_zero_overselling(single_stock_product):
+def test_concurrency_two_clients_zero_overselling(single_stock_product):
     """Prueba de concurrencia: dos clientes intentan reservar la única unidad en paralelo."""
     from django.db import connection
 
@@ -231,14 +229,14 @@ def test_ac_hu_17_2_concurrency_two_clients_zero_overselling(single_stock_produc
 
 
 # ---------------------------------------------------------------------------
-# AC-HU-17-3: Caso Límite
+# Caso Límite
 # Dado un pedido pagado antes de los 15 minutos, cuando termina el checkout,
 # entonces la reserva se convierte en venta y no se libera. [SUPUESTO]
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.django_db
-def test_ac_hu_17_3_checkout_converts_reservation_to_sale_and_does_not_release(
+def test_checkout_converts_reservation_to_sale_and_does_not_release(
     client_a_user, single_stock_product
 ):
     product, variant = single_stock_product
@@ -260,7 +258,7 @@ def test_ac_hu_17_3_checkout_converts_reservation_to_sale_and_does_not_release(
         order_reference="ORD-2026-001",
     )
 
-    # 1. Movimiento de auditoría registrado (HU-37)
+    # 1. Movimiento de auditoría registrado
     assert isinstance(movement, StockMovement)
     assert movement.delta == -2
     assert movement.resulting_stock == 1
@@ -278,7 +276,7 @@ def test_ac_hu_17_3_checkout_converts_reservation_to_sale_and_does_not_release(
 
 
 @pytest.mark.django_db
-def test_ac_hu_17_3_convert_cart_to_sale_multiple_items(client_a_user, single_stock_product):
+def test_convert_cart_to_sale_multiple_items(client_a_user, single_stock_product):
     product, variant1 = single_stock_product
     variant2 = ProductVariant.objects.create(
         product=product,
@@ -307,7 +305,7 @@ def test_ac_hu_17_3_convert_cart_to_sale_multiple_items(client_a_user, single_st
 
 
 @pytest.mark.django_db
-def test_ac_hu_17_3_cannot_convert_expired_reservation_to_sale(client_a_user, single_stock_product):
+def test_cannot_convert_expired_reservation_to_sale(client_a_user, single_stock_product):
     product, variant = single_stock_product
     cart_item, reservation = add_to_cart(user=client_a_user, variant_id=variant.id, quantity=1)
 

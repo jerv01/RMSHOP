@@ -33,7 +33,7 @@ def _prefetch_cart_items(cart: Cart) -> Cart:
 
 
 class CartView(APIView):
-    """Consulta el carrito de compras del cliente autenticado (HU-13)."""
+    """Consulta el carrito de compras del cliente autenticado."""
 
     permission_classes = [IsCustomer]
 
@@ -53,7 +53,7 @@ class CartView(APIView):
 
 
 class CartItemAddView(APIView):
-    """Agrega una variante de producto al carrito reservando stock (HU-13)."""
+    """Agrega una variante de producto al carrito reservando stock."""
 
     permission_classes = [IsCustomer]
 
@@ -129,7 +129,7 @@ class CartItemDetailView(APIView):
 
 
 class CartItemReReserveView(APIView):
-    """Re-reserva o confirma de nuevo el stock de un ítem expirado del carrito (HU-18)."""
+    """Re-reserva o confirma de nuevo el stock de un ítem expirado del carrito."""
 
     permission_classes = [IsCustomer]
 

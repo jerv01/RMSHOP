@@ -1,4 +1,4 @@
-"""Instrucciones de sistema del asistente. No contienen datos del cliente (AC-HU-52-5)."""
+"""Instrucciones de sistema del asistente. No contienen datos del cliente."""
 
 OUT_OF_SCOPE_TOKEN = "FUERA_DE_CONTEXTO"
 

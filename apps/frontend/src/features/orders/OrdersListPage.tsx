@@ -3,7 +3,7 @@ import { formatCOP } from "@/shared/lib/formatCOP";
 import { QueryFeedback } from "@/shared/ui/Feedback";
 import { formatOrderError, useCustomerOrders } from "./api";
 
-/** Listado de pedidos del cliente con estado visible en texto (HU-21, HU-24, HU-29, HU-30). */
+/** Listado de pedidos del cliente con estado visible en texto. */
 export function OrdersListPage() {
   const { data: orders, isPending, error, refetch } = useCustomerOrders();
 

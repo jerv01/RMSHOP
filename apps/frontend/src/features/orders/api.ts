@@ -13,7 +13,7 @@ import type {
   StartPaymentInput,
 } from "./types";
 
-/** Traduce cualquier código de error de checkout/pagos a un mensaje claro en español (HU-60). */
+/** Traduce cualquier código de error de checkout/pagos a un mensaje claro en español. */
 export function formatPaymentErrorMessage(error: unknown): string {
   if (error instanceof ApiError) {
     if (
@@ -55,7 +55,7 @@ export function formatPaymentErrorMessage(error: unknown): string {
   return "Ocurrió un error inesperado al procesar el pago. Intenta de nuevo.";
 }
 
-/** Sanea notas internas de MercadoPago en el historial para no exponer códigos técnicos en inglés (HU-23, HU-60). */
+/** Sanea notas internas de MercadoPago en el historial para no exponer códigos técnicos en inglés. */
 export function sanitizeHistoryNote(note: string): string {
   const trimmed = (note ?? "").trim();
   if (!trimmed) return "";
@@ -78,7 +78,7 @@ export function sanitizeHistoryNote(note: string): string {
   return trimmed;
 }
 
-/** Determina la causa de cancelación del pedido para diferenciar HU-23 (rechazo) de HU-24 (30 min). */
+/** Determina la causa de cancelación del pedido para diferenciar el rechazo del pago del vencimiento a los 30 min. */
 export function getCancellationReason(
   order: OrderDetail,
   payment: PaymentInfo | null,

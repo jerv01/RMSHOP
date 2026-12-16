@@ -1,4 +1,4 @@
-"""Clerk en memoria para las pruebas de HU-12: reemplaza al adaptador `clerk_admin`."""
+"""Clerk en memoria para las pruebas de administradores: reemplaza al adaptador `clerk_admin`."""
 
 import threading
 import time

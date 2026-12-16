@@ -39,7 +39,7 @@ class ClerkWebhookView(APIView):
 
 
 class AdministratorListCreateView(APIView):
-    """Lista e invita administradores (HU-12). Solo administradores."""
+    """Lista e invita administradores. Solo administradores."""
 
     permission_classes = [IsRMAdmin]
 

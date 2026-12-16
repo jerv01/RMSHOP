@@ -152,7 +152,7 @@ function CustomerOrderResult({ numero }: { numero: string }) {
 
       {order && (
         <div className="space-y-6">
-          {/* Estado principal del pedido en texto claro (HU-21) */}
+          {/* Estado principal del pedido en texto claro */}
           <div className="panel flex flex-wrap items-center justify-between gap-4">
             <div className="space-y-1">
               <p className="text-xl font-semibold">Estado: {order.status_label}</p>
@@ -228,7 +228,7 @@ function CustomerOrderResult({ numero }: { numero: string }) {
             </AlertDialog.Root>
           )}
 
-          {/* HU-22: Pago aprobado */}
+          {/* Pago aprobado */}
           {order.status === "payment_approved" && (
             <div role="status" className="notice notice-success space-y-2">
               <p className="font-bold">¡Pago aprobado! Tu compra fue exitosa.</p>
@@ -243,7 +243,7 @@ function CustomerOrderResult({ numero }: { numero: string }) {
             </div>
           )}
 
-          {/* HU-23 y HU-24: Pedido cancelado (por rechazo o por vencimiento de 30 minutos) */}
+          {/* Pedido cancelado (por rechazo o por vencimiento de 30 minutos) */}
           {order.status === "cancelled" && (
             <div role="alert" className="notice notice-error space-y-3">
               {cancellationReason === "voluntary" ? (
@@ -284,7 +284,7 @@ function CustomerOrderResult({ numero }: { numero: string }) {
             </div>
           )}
 
-          {/* HU-21: Pedido Pendiente de Pago */}
+          {/* Pedido Pendiente de Pago */}
           {order.status === "pending_payment" && (
             <div className="space-y-4">
               <div role="status" className="notice space-y-2">
@@ -294,7 +294,7 @@ function CustomerOrderResult({ numero }: { numero: string }) {
                 <p className="text-sm text-muted">
                   Las unidades están retenidas hasta por 30 minutos mientras la pasarela confirma la
                   transacción. Si no se recibe respuesta en 30 minutos, el pedido se cancelará
-                  automáticamente (HU-24).
+                  automáticamente.
                 </p>
               </div>
 

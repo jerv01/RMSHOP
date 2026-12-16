@@ -44,7 +44,7 @@ def test_checkout_uncovered_municipality_message(customer_api, cart_with_item, c
         ("x" * 256, "La dirección no puede superar 255 caracteres."),
     ],
 )
-def test_hu_25_rejects_empty_or_too_long_address(
+def test_rejects_empty_or_too_long_address(
     customer_api, cart_with_item, checkout_data, address_line, expected_message
 ):
     response = customer_api.post(
@@ -55,7 +55,7 @@ def test_hu_25_rejects_empty_or_too_long_address(
     assert response.json()["fields"]["address_line"] == [expected_message]
 
 
-def test_hu_25_persists_special_characters_and_normalizes_address(
+def test_persists_special_characters_and_normalizes_address(
     customer_api, cart_with_item, checkout_data
 ):
     address = "Carrera 1 # 2-03, Torre B — Apto 4º (sur)"
@@ -68,7 +68,7 @@ def test_hu_25_persists_special_characters_and_normalizes_address(
     assert response.json()["municipality"] == "Cali"
 
 
-def test_ac_hu_21_1_customer_sees_pending_order(customer_api, cart_with_item, checkout_data):
+def test_customer_sees_pending_order(customer_api, cart_with_item, checkout_data):
     order_number = customer_api.post("/api/v1/checkout", checkout_data).json()["order_number"]
 
     detail = customer_api.get(f"/api/v1/orders/{order_number}")

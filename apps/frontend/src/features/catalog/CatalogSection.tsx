@@ -57,7 +57,7 @@ export function CatalogSection() {
         </p>
       </section>
 
-      {/* Filtros por categoría (HU-2) */}
+      {/* Filtros por categoría */}
       <section aria-label="Filtrar por categoría" className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">Categorías</h2>
@@ -94,7 +94,7 @@ export function CatalogSection() {
         </div>
       </section>
 
-      {/* Estados de carga, error, vacío o cuadrícula (HU-1, HU-2) */}
+      {/* Estados de carga, error, vacío o cuadrícula */}
       {isPending && (
         <div
           role="status"

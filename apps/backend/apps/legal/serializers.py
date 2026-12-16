@@ -64,7 +64,7 @@ class PublicLegalDocumentSerializer(serializers.ModelSerializer):
 
     @extend_schema_field(PostSaleContactSerializer(allow_null=True))
     def get_post_sale_contact(self, obj: LegalDocument) -> dict | None:
-        # AC-HU-58-3: WhatsApp solo se expone en Términos y Política de Garantías.
+        # WhatsApp solo se expone en Términos y Política de Garantías.
         if obj.slug not in LegalDocument.WHATSAPP_SLUGS:
             return None
         contact = self.context.get("post_sale_contact")

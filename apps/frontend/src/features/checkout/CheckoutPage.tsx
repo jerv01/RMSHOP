@@ -31,7 +31,7 @@ export function CheckoutPage() {
   const [phone, setPhone] = useState<string>("");
 
   // Una vez creado el pedido en POST /checkout, se conserva en estado "Pendiente de Pago"
-  // para que cualquier reintento de pago opere sobre el mismo pedido sin duplicar órdenes (HU-21).
+  // para que cualquier reintento de pago opere sobre el mismo pedido sin duplicar órdenes.
   const [createdOrder, setCreatedOrder] = useState<OrderDetail | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const { setErrors, clearError, accessibility, fieldError } = useFieldErrors();
@@ -205,7 +205,7 @@ export function CheckoutPage() {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
-          {/* Paso 1: Datos de envío (HU-25 a HU-28) */}
+          {/* Paso 1: Datos de envío */}
           <div className="panel space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
               <h2 className="text-lg font-bold">1. Dirección de envío</h2>
@@ -312,7 +312,7 @@ export function CheckoutPage() {
             )}
           </div>
 
-          {/* Paso 2: Medio de pago (HU-19 y HU-20) */}
+          {/* Paso 2: Medio de pago */}
           <div className="panel space-y-4">
             <div className="border-b border-border pb-3">
               <h2 className="text-lg font-bold">2. Pago en línea</h2>
@@ -333,7 +333,7 @@ export function CheckoutPage() {
           </div>
         </div>
 
-        {/* Resumen del pedido (HU-16, HU-26, HU-27) */}
+        {/* Resumen del pedido */}
         <aside aria-label="Resumen de la compra" className="panel h-fit space-y-4">
           <h2 className="border-b border-border pb-3 text-lg font-bold">Resumen del pedido</h2>
 

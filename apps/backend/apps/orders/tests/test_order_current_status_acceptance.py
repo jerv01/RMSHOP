@@ -30,8 +30,8 @@ def api_client() -> APIClient:
 @pytest.fixture
 def customer(db: None) -> User:
     return User.objects.create(
-        clerk_user_id="user_clerk_hu30_customer",
-        email="customer.hu30@example.com",
+        clerk_user_id="user_clerk_customer",
+        email="customer.t30@example.com",
         first_name="Laura",
         last_name="Gómez",
     )
@@ -40,8 +40,8 @@ def customer(db: None) -> User:
 @pytest.fixture
 def other_customer(db: None) -> User:
     return User.objects.create(
-        clerk_user_id="user_clerk_hu30_other",
-        email="other.hu30@example.com",
+        clerk_user_id="user_clerk_other",
+        email="other.t30@example.com",
         first_name="Carlos",
         last_name="Pérez",
     )
@@ -50,8 +50,8 @@ def other_customer(db: None) -> User:
 @pytest.fixture
 def admin_user(db: None) -> User:
     return User.objects.create(
-        clerk_user_id="user_clerk_hu30_admin",
-        email="admin.hu30@example.com",
+        clerk_user_id="user_clerk_admin",
+        email="admin.t30@example.com",
         first_name="Admin",
         last_name="RM",
     )
@@ -95,14 +95,14 @@ def _create_order(
 
 
 @pytest.mark.django_db
-class TestHU30AC1ViewCurrentOrderStatus:
-    """AC-HU-30-1 (Camino feliz):
+class TestViewCurrentOrderStatus:
+    """Camino feliz:
     Dado un pedido "Enviado" (y cualquiera de los 7 estados válidos), cuando el
     cliente lo consulta en detalle y lista, entonces ve el estado vigente con su
     etiqueta legible en español y sin discrepancias frente a la base de datos.
     """
 
-    def test_ac_hu30_1_shipped_order_shows_enviado_in_detail_and_list(
+    def test_shipped_order_shows_enviado_in_detail_and_list(
         self,
         api_client: APIClient,
         customer: User,
@@ -145,7 +145,7 @@ class TestHU30AC1ViewCurrentOrderStatus:
         ("status_code", "expected_label"),
         ALL_EXPECTED_ORDER_STATUSES,
     )
-    def test_ac_hu30_1_all_seven_business_statuses_match_db_list_and_detail(
+    def test_all_seven_business_statuses_match_db_list_and_detail(
         self,
         api_client: APIClient,
         customer: User,
@@ -251,13 +251,13 @@ class TestHU30AC1ViewCurrentOrderStatus:
 
 
 @pytest.mark.django_db
-class TestHU30AC2AccessDeniedForForeignOrUnauthenticatedOrder:
-    """AC-HU-30-2 (Alternativo/Error):
+class TestAccessDeniedForForeignOrUnauthenticatedOrder:
+    """Alternativo/Error:
     Dado un pedido que no pertenece al cliente, cuando intenta abrirlo, entonces
     se le deniega el acceso con HTTP 404 sin filtrar existencia ni datos ajenos.
     """
 
-    def test_ac_hu30_2_denies_access_to_order_belonging_to_another_customer(
+    def test_denies_access_to_order_belonging_to_another_customer(
         self,
         api_client: APIClient,
         customer: User,
@@ -287,7 +287,7 @@ class TestHU30AC2AccessDeniedForForeignOrUnauthenticatedOrder:
         assert "Dirección Secreta 123" not in raw_body
         assert "520000" not in raw_body
 
-    def test_ac_hu30_2_foreign_order_and_non_existent_order_return_identical_404(
+    def test_foreign_order_and_non_existent_order_return_identical_404(
         self,
         api_client: APIClient,
         customer: User,
@@ -307,7 +307,7 @@ class TestHU30AC2AccessDeniedForForeignOrUnauthenticatedOrder:
         assert missing_res.status_code == status.HTTP_404_NOT_FOUND
         assert foreign_res.json() == missing_res.json()
 
-    def test_ac_hu30_2_admin_cannot_read_customer_order_on_customer_scoped_endpoint(
+    def test_admin_cannot_read_customer_order_on_customer_scoped_endpoint(
         self,
         api_client: APIClient,
         customer: User,
@@ -325,7 +325,7 @@ class TestHU30AC2AccessDeniedForForeignOrUnauthenticatedOrder:
         assert response.status_code == status.HTTP_404_NOT_FOUND
         assert response.json()["code"] == "not_found"
 
-    def test_ac_hu30_2_unauthenticated_user_receives_401(
+    def test_unauthenticated_user_receives_401(
         self,
         api_client: APIClient,
         customer: User,
@@ -345,7 +345,7 @@ class TestHU30AC2AccessDeniedForForeignOrUnauthenticatedOrder:
             "fields": {},
         }
 
-    def test_ac_hu30_2_invalid_token_receives_401_authentication_failed(
+    def test_invalid_token_receives_401_authentication_failed(
         self,
         api_client: APIClient,
         customer: User,
@@ -370,14 +370,14 @@ class TestHU30AC2AccessDeniedForForeignOrUnauthenticatedOrder:
 
 
 @pytest.mark.django_db
-class TestHU30AC3RecentStatusChangeReflectedWithoutStaleCache:
-    """AC-HU-30-3 (Caso límite):
+class TestRecentStatusChangeReflectedWithoutStaleCache:
+    """Caso límite:
     Dado un cambio de estado reciente, cuando el cliente recarga, entonces ve el
     nuevo estado inmediatamente sin caché obsoleto y con consistencia total entre
     lista y detalle.
     """
 
-    def test_ac_hu30_3_status_updates_are_immediately_visible_on_reload(
+    def test_status_updates_are_immediately_visible_on_reload(
         self,
         api_client: APIClient,
         customer: User,

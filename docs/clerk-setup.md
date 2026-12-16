@@ -12,19 +12,19 @@ Guía para quien configura Clerk por primera vez en RM Shop. Se hace **una sola 
 4. Activa **Password** como método de acceso.
 5. Deja desactivados los inicios de sesión social: esta versión no los usa.
 
-### Reglas de contraseña (P-2, supuesto)
+### Reglas de contraseña (supuesto)
 
-El backlog deja las reglas de complejidad sin definir (P-2). Mientras la clienta no las fije, el equipo usa este **supuesto**, que se configura solo en Clerk (ni el frontend ni el backend validan contraseñas):
+Las reglas de complejidad no están definidas. Mientras la clienta no las fije, el equipo usa este **supuesto**, que se configura solo en Clerk (ni el frontend ni el backend validan contraseñas):
 
 - Longitud mínima de 8 caracteres.
 - Rechazar contraseñas filtradas en brechas de seguridad conocidas (**Reject compromised passwords**) ⚠️.
 - Sin exigir mayúsculas, números ni símbolos.
 
-En el panel: **User & authentication → Password** ⚠️ (la sección exacta puede variar). Si la clienta define otras reglas, solo se cambia ahí. Clerk devuelve errores de campo (contraseña corta, vacía o comprometida) que el formulario muestra marcando el campo (AC-HU-7-3).
+En el panel: **User & authentication → Password** ⚠️ (la sección exacta puede variar). Si la clienta define otras reglas, solo se cambia ahí. Clerk devuelve errores de campo (contraseña corta, vacía o comprometida) que el formulario muestra marcando el campo.
 
 ### Textos de los mensajes
 
-Los mensajes del formulario vienen de `@clerk/localizations` (`esES`). El criterio AC-HU-7-2 exige "Este correo ya está registrado", y `esES` dice otra cosa, así que `apps/frontend/src/app/localization.ts` lo sobrescribe. Si un criterio futuro pide otro texto, se agrega ahí.
+Los mensajes del formulario vienen de `@clerk/localizations` (`esES`). El texto acordado es "Este correo ya está registrado", y `esES` dice otra cosa, así que `apps/frontend/src/app/localization.ts` lo sobrescribe. Si se necesita otro texto, se agrega ahí.
 
 ## 2. Hacer obligatoria la verificación del correo
 
@@ -89,7 +89,7 @@ CLERK_AUTHORIZED_PARTIES=http://localhost:5173
 
 Si abres el frontend desde otra dirección (por ejemplo `http://127.0.0.1:5173`), agrégala separada por comas. Si la variable queda vacía, la API rechaza todas las peticiones autenticadas con un error de configuración (`503 clerk_not_configured`).
 
-## 6. Webhooks en local (opcional en el sprint 1)
+## 6. Webhooks en local (opcional)
 
 El endpoint `POST /api/v1/webhooks/clerk` ya existe y mantiene sincronizada la tabla `users` (`user.created`, `user.updated`, `user.deleted`). Sin webhooks todo funciona igual: el primer `GET /me` autenticado crea el usuario local. Los webhooks solo hacen falta para probar la sincronización de cambios y bajas.
 
@@ -118,7 +118,7 @@ La URL del túnel cambia en cada sesión con ngrok gratuito, salvo que uses un d
 
 ## 7. Convertir un usuario en administrador (manual)
 
-**La primera cuenta de administrador siempre se marca a mano** (HU-12 la deja fuera de su alcance): no existe comando de gestión. Las demás se crean desde el panel, en `/admin/administradores` (sección 9). El administrador es un usuario distinto del cliente: crea una cuenta nueva para él.
+**La primera cuenta de administrador siempre se marca a mano** (el panel no lo cubre): no existe comando de gestión. Las demás se crean desde el panel, en `/admin/administradores` (sección 9). El administrador es un usuario distinto del cliente: crea una cuenta nueva para él.
 
 1. El usuario debe haberse registrado al menos una vez (por `/registro` o `/admin/ingresar`).
 2. En Clerk abre **Users** y selecciona al usuario.
@@ -148,7 +148,7 @@ Si el rol no es exactamente `admin`, el frontend muestra "No tienes permisos" y 
 - Las claves van solo en los archivos `.env`, que están en `.gitignore`. **Nunca** las subas a git. Si se filtra una clave, rótala en **API keys** y avisa al equipo.
 - La instancia de producción será otra, con sus propias claves (`pk_live_` y `sk_live_`), cuando llegue el despliegue.
 
-## 9. Invitar y eliminar administradores (HU-12)
+## 9. Invitar y eliminar administradores
 
 Un administrador abre `/admin/administradores`. Ahí agrega un correo, lista las cuentas y elimina a otros administradores.
 
@@ -160,7 +160,7 @@ Un administrador abre `/admin/administradores`. Ahí agrega un correo, lista las
 
 Puntos que no pudimos confirmar contra la documentación vigente de Clerk (1 de noviembre de 2026); verifícalos en la primera prueba real:
 
-- ⚠️ Que el correo de la persona invitada llegue ya verificado al completar el registro con el ticket. Si Clerk pidiera un código, se usa el flujo de verificación existente (HU-7/HU-8), sin cambios.
+- ⚠️ Que el correo de la persona invitada llegue ya verificado al completar el registro con el ticket. Si Clerk pidiera un código, se usa el flujo de verificación existente, sin cambios.
 - ⚠️ El error exacto que devuelve Clerk al crear una invitación para un correo que ya tiene una pendiente. El backend consulta las pendientes antes de crear y, si aun así Clerk responde un error `duplicate`, lo traduce a `invitation_pending`.
 - ⚠️ Que borrar el usuario cierre sus sesiones de inmediato; asumimos que el token vigente sigue válido hasta que vence (~60 s).
 - ⚠️ El máximo de 500 usuarios por página de `users.list` (el backend pagina con ese tamaño). `users.list` filtra por correo (`email_address`) pero no por metadata, por eso la lista de administradores recorre todos los usuarios.

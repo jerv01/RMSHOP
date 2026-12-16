@@ -42,7 +42,7 @@ def admin_client(api_client, login, clerk):
     return api_client
 
 
-# --- AC-HU-12-1 -----------------------------------------------------------------------
+# --- Invitar --------------------------------------------------------------------------
 
 
 @pytest.mark.django_db
@@ -83,7 +83,7 @@ def test_invite_rejects_invalid_email(admin_client, clerk, email):
     assert AdminAuditLog.objects.count() == 0
 
 
-# --- AC-HU-12-2 -----------------------------------------------------------------------
+# --- Rechazos ------------------------------------------------------------------------
 
 
 @pytest.mark.django_db
@@ -194,7 +194,7 @@ def test_list_returns_only_administrators_and_marks_me(admin_client, clerk):
     ]
 
 
-# --- AC-HU-12-3 -----------------------------------------------------------------------
+# --- Eliminar ------------------------------------------------------------------------
 
 
 @pytest.mark.django_db
@@ -236,7 +236,7 @@ def test_delete_clerk_failure_leaves_no_audit_log(admin_client, clerk):
     assert "user_other" in clerk.accounts
 
 
-# --- AC-HU-12-4 -----------------------------------------------------------------------
+# --- Autoeliminación --------------------------------------------------------------------
 
 
 @pytest.mark.django_db
@@ -258,7 +258,7 @@ def test_only_admin_cannot_delete_their_own_account(admin_client, clerk):
     assert response.json()["code"] == "cannot_delete_self"
 
 
-# --- AC-HU-12-5 -----------------------------------------------------------------------
+# --- Permisos ------------------------------------------------------------------------
 
 
 @pytest.mark.django_db

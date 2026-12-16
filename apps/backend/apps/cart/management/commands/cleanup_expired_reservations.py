@@ -4,7 +4,7 @@ from apps.cart.services import release_expired_reservations
 
 
 class Command(BaseCommand):
-    help = "Libera y limpia reservas de inventario expiradas (HU-18)"
+    help = "Libera y limpia reservas de inventario expiradas"
 
     def add_arguments(self, parser):
         parser.add_argument(

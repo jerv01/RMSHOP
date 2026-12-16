@@ -1,4 +1,4 @@
-"""HU-50: el chatbot solo funciona con sesión."""
+"""El chatbot solo funciona con sesión."""
 
 import pytest
 
@@ -9,7 +9,7 @@ from apps.users.clerk import TokenVerificationFailed
 
 @pytest.mark.django_db
 def test_visitor_without_session_gets_401(api_client, fake_gemini):
-    """AC-HU-50-2: un visitante no puede usar el chatbot."""
+    """Un visitante no puede usar el chatbot."""
     response = api_client.post(URL, {"message": "¿Hay buzo negro talla M?"}, format="json")
 
     assert response.status_code == 401
@@ -24,7 +24,7 @@ def test_visitor_cannot_read_usage(api_client):
 
 @pytest.mark.django_db
 def test_expired_session_gets_401_and_nothing_is_counted(api_client, verify_token, fake_gemini):
-    """AC-HU-50-3: con la sesión vencida se pide iniciar sesión y no se consume cupo."""
+    """Con la sesión vencida se pide iniciar sesión y no se consume cupo."""
     verify_token.side_effect = TokenVerificationFailed("Token has expired")
 
     response = api_client.post(URL, {"message": "Hola"}, format="json", **AUTH)

@@ -1,9 +1,9 @@
-"""Herramientas del catálogo que el modelo puede llamar (HU-52, HU-52b) y registro común.
+"""Herramientas del catálogo que el modelo puede llamar y registro común.
 
 Usan el mismo queryset que el catálogo público, así el stock informado coincide con el de la
 tienda (descuenta las reservas vigentes). Ninguna recibe ni devuelve datos personales del
-cliente (AC-HU-52-5) ni consulta su historial de compras (AC-HU-52b-5). Las herramientas del
-carrito (HU-53, HU-53b, HU-54) están en `cart_tools`.
+cliente ni consulta su historial de compras. Las herramientas del
+carrito están en `cart_tools`.
 """
 
 import re
@@ -75,7 +75,7 @@ _STOPWORDS = {
     "precio",
     "cuesta",
     "vale",
-    # Pedidos de recomendación sin un tipo de prenda concreto (AC-HU-52b-3).
+    # Pedidos de recomendación sin un tipo de prenda concreto.
     "recomienda",
     "recomiendas",
     "recomiendame",
@@ -103,7 +103,7 @@ _STOPWORDS = {
     "ver",
 }
 
-# Necesidades de uso que el cliente describe sin nombrar la prenda (HU-52b): «algo para el
+# Necesidades de uso que el cliente describe sin nombrar la prenda: «algo para el
 # frío» busca buzos y sacos. Solo amplía la búsqueda; el resultado sigue saliendo del catálogo.
 _USE_SYNONYMS = {
     "frio": ("buzo", "saco", "chaqueta", "hoodie", "perchado"),
@@ -294,7 +294,7 @@ class ProductCollector:
 class CartAction:
     """Cambio del carrito validado por una herramienta y pendiente de aplicar.
 
-    Se aplica solo si la respuesta final del modelo es válida (AC-HU-53-4, AC-HU-53b-4).
+    Se aplica solo si la respuesta final del modelo es válida.
     """
 
     kind: str  # add | update | remove | re_reserve
@@ -319,8 +319,7 @@ class CartAction:
 class ToolContext:
     """Estado de una respuesta: cliente con sesión, tarjetas, acciones pendientes y avisos.
 
-    El cliente sale siempre de la sesión de la petición, nunca de los argumentos del modelo
-    (AC-HU-53-5, AC-HU-53b-5).
+    El cliente sale siempre de la sesión de la petición, nunca de los argumentos del modelo.
     """
 
     user: Any = None
@@ -432,11 +431,11 @@ def recommend_products(
     color: str = "",
     category: str = "",
 ) -> dict[str, Any]:
-    """Sugiere prendas con stock según lo que pide el cliente (HU-52b).
+    """Sugiere prendas con stock según lo que pide el cliente.
 
-    Solo devuelve variantes con stock disponible que cumplan talla y color (AC-HU-52b-1).
-    Criterio (P-14 sin definir): relevancia frente a la petición y, a igualdad, más stock.
-    No usa el historial de compras del cliente (AC-HU-52b-5).
+    Solo devuelve variantes con stock disponible que cumplan talla y color.
+    Criterio: relevancia frente a la petición y, a igualdad, más stock.
+    No usa el historial de compras del cliente.
     """
     query, size, color = _clean_arg(query), _clean_arg(size), _clean_arg(color)
     category = _clean_arg(category)

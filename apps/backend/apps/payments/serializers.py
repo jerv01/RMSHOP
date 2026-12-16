@@ -18,7 +18,7 @@ _PSE_REQUIRED_FIELDS = [
 
 class StartPaymentInputSerializer(serializers.Serializer):
     """Datos para iniciar el pago. Para tarjeta débito solo llega el token del Card Payment Brick,
-    nunca el número de la tarjeta (HU-19)."""
+    nunca el número de la tarjeta."""
 
     method = serializers.ChoiceField(choices=PaymentMethod.choices)
 
@@ -33,7 +33,7 @@ class StartPaymentInputSerializer(serializers.Serializer):
     identification_type = serializers.CharField(max_length=10, required=False)
     identification_number = serializers.CharField(max_length=20, required=False)
 
-    # PSE (HU-20)
+    # PSE
     financial_institution = serializers.CharField(max_length=20, required=False)
     entity_type = serializers.ChoiceField(
         choices=[("individual", "Persona natural"), ("association", "Persona jurídica")],

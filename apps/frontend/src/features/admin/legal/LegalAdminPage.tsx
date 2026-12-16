@@ -10,21 +10,18 @@ import {
   useUpdatePostSaleContact,
 } from "./api";
 
-const DOCUMENT_META: Record<LegalSlug, { label: string; publicPath: string; hu: string }> = {
+const DOCUMENT_META: Record<LegalSlug, { label: string; publicPath: string }> = {
   "datos-personales": {
     label: "Tratamiento de datos",
     publicPath: "/datos-personales",
-    hu: "HU-55",
   },
   terminos: {
     label: "Términos y condiciones",
     publicPath: "/terminos",
-    hu: "HU-56",
   },
   garantias: {
     label: "Política de garantías",
     publicPath: "/garantias",
-    hu: "HU-57",
   },
 };
 
@@ -67,7 +64,7 @@ function DocumentEditorForm({ document }: { document: AdminLegalDocument }) {
     <form noValidate onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
         <span>
-          {meta.hu} · Última actualización vigente:{" "}
+          Última actualización vigente:{" "}
           <strong className="text-foreground">
             {formatLegalDate(savedAt ?? document.updated_at)}
           </strong>
@@ -169,7 +166,7 @@ function PostSaleContactForm({ contact }: { contact: PostSaleContact }) {
         Este enlace y número se muestran <strong>únicamente</strong> en{" "}
         <code className="text-foreground">/terminos</code> y{" "}
         <code className="text-foreground">/garantias</code> para gestionar cambios, garantías y
-        devoluciones por WhatsApp (HU-58).
+        devoluciones por WhatsApp.
       </p>
 
       <ErrorNotice error={updateContact.error} />
@@ -258,7 +255,7 @@ export function LegalAdminPage() {
     <div className="space-y-8">
       <header className="border-b border-border pb-4">
         <span className="text-xs font-semibold uppercase tracking-wider text-muted">
-          Políticas y postventa · HU-55 a HU-58
+          Políticas y postventa
         </span>
         <h1 className="mt-1">Documentos legales y postventa</h1>
         <p className="mt-2 max-w-2xl text-sm text-muted">

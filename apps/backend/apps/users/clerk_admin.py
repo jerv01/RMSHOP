@@ -1,4 +1,4 @@
-"""Adaptador de Clerk para gestionar cuentas de administrador (HU-12).
+"""Adaptador de Clerk para gestionar cuentas de administrador.
 
 Aísla las llamadas a `clerk-backend-api` (usuarios e invitaciones) para que el servicio y las
 pruebas dependan de estas funciones y no del SDK, igual que `clerk.py` con la verificación

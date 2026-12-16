@@ -25,7 +25,7 @@ class HealthView(APIView):
 
 
 class ScheduledTasksView(APIView):
-    """Ejecuta las tareas periódicas. Lo llama pg_cron cada minuto con X-Cron-Secret (HU-24)."""
+    """Ejecuta las tareas periódicas. Lo llama pg_cron cada minuto con X-Cron-Secret."""
 
     authentication_classes: list = []
     permission_classes = [AllowAny]

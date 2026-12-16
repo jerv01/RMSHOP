@@ -1,4 +1,4 @@
-"""HU-51: límite de uso por cliente."""
+"""Límite de uso por cliente."""
 
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -18,7 +18,7 @@ def _send(api_client, text="Hola"):
 
 @pytest.mark.django_db
 def test_under_limit_gets_normal_answers(api_client, verify_token, fake_gemini, settings):
-    """AC-HU-51-1."""
+    """Por debajo del límite, los mensajes se responden con normalidad."""
     settings.CHATBOT_DAILY_LIMIT = 3
 
     responses = [_send(api_client) for _ in range(2)]
@@ -36,7 +36,7 @@ def test_under_limit_gets_normal_answers(api_client, verify_token, fake_gemini, 
 def test_last_allowed_message_is_answered_then_blocked(
     api_client, verify_token, fake_gemini, settings
 ):
-    """AC-HU-51-3 y AC-HU-51-2: el último mensaje se responde; el siguiente se bloquea."""
+    """El último mensaje se responde; el siguiente se bloquea."""
     settings.CHATBOT_DAILY_LIMIT = 2
     fake_gemini.queue(text_turn("uno"), text_turn("dos"), text_turn("no debería llegar"))
 
@@ -109,6 +109,6 @@ def test_usage_endpoint(api_client, verify_token, fake_gemini):
 
 
 def test_usage_table_stores_no_message_content():
-    """AC-HU-51-5: solo se guarda la cantidad de uso."""
+    """Solo se guarda la cantidad de uso."""
     fields = {field.name for field in ChatUsage._meta.get_fields()}
     assert fields == {"id", "user", "period_start", "message_count", "updated_at"}

@@ -19,8 +19,7 @@ def normalize_municipality(name: str) -> str:
 def get_zone_for_municipality(*, municipality: str) -> ShippingZone:
     """Devuelve la zona de envío activa que corresponde al municipio indicado.
 
-    Provisional para el checkout (HU-19 a HU-21); anticipa la gestión de zonas y tarifas
-    de HU-26 y HU-28. Como solo hay unas pocas zonas, se compara en Python con el nombre
+    Como solo hay unas pocas zonas, se compara en Python con el nombre
     normalizado. Lanza ApiError(municipality_not_covered) si no hay zona activa que coincida.
     """
     target = normalize_municipality(municipality)

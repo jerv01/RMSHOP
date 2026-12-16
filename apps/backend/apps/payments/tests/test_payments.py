@@ -24,11 +24,11 @@ def _sent_body(route):
 
 
 # ---------------------------------------------------------------------------
-# HU-19: tarjeta débito
+# Tarjeta débito
 # ---------------------------------------------------------------------------
 
 
-def test_ac_hu_19_1_approved_debit_card_marks_order_paid(customer_api, pending_order, mp):
+def test_approved_debit_card_marks_order_paid(customer_api, pending_order, mp):
     route = mp.post("/v1/orders").respond(201, json=mp_order("processed", "accredited"))
 
     response = _pay(customer_api, pending_order, DEBIT_PAYLOAD)
@@ -72,9 +72,7 @@ def test_ac_hu_19_1_approved_debit_card_marks_order_paid(customer_api, pending_o
         {"payment_method_id": "amex"},
     ],
 )
-def test_ac_hu_19_2_credit_or_unaccepted_card_is_rejected(
-    customer_api, pending_order, mp, overrides
-):
+def test_credit_or_unaccepted_card_is_rejected(customer_api, pending_order, mp, overrides):
     route = mp.post("/v1/orders").respond(201, json=mp_order("processed", "accredited"))
 
     response = _pay(customer_api, pending_order, {**DEBIT_PAYLOAD, **overrides})
@@ -88,7 +86,7 @@ def test_ac_hu_19_2_credit_or_unaccepted_card_is_rejected(
     assert pending_order.status == OrderStatus.PENDING_PAYMENT
 
 
-def test_ac_hu_19_3_unfinished_payment_keeps_order_pending(customer_api, pending_order, mp):
+def test_unfinished_payment_keeps_order_pending(customer_api, pending_order, mp):
     mp.post("/v1/orders").respond(201, json=mp_order("processing", "in_process"))
 
     response = _pay(customer_api, pending_order, DEBIT_PAYLOAD)
@@ -107,11 +105,11 @@ def test_debit_card_requires_token(customer_api, pending_order, mp):
 
 
 # ---------------------------------------------------------------------------
-# HU-20: PSE
+# PSE
 # ---------------------------------------------------------------------------
 
 
-def test_ac_hu_20_1_pse_redirects_to_bank_then_sync_approves(customer_api, pending_order, mp):
+def test_pse_redirects_to_bank_then_sync_approves(customer_api, pending_order, mp):
     bank_url = "https://banco.test/pse/123"
     create = mp.post("/v1/orders").respond(
         201, json=mp_order("action_required", "waiting_transfer", redirect_url=bank_url)
@@ -158,9 +156,7 @@ def test_pse_requires_bank_and_payer_data(customer_api, pending_order, mp):
     )
 
 
-def test_ac_hu_20_2_rejected_payment_cancels_order_and_restocks_once(
-    customer_api, pending_order, variant, mp
-):
+def test_rejected_payment_cancels_order_and_restocks_once(customer_api, pending_order, variant, mp):
     mp.post("/v1/orders").respond(
         201, json=mp_order("action_required", "waiting_transfer", redirect_url="https://b.test")
     )
@@ -205,7 +201,7 @@ def test_card_rejected_with_402_cancels_order(customer_api, pending_order, varia
 
 
 # ---------------------------------------------------------------------------
-# HU-21: pedido pendiente, pasarela caída y no doble cobro
+# Pedido pendiente, pasarela caída y no doble cobro
 # ---------------------------------------------------------------------------
 
 
@@ -214,7 +210,7 @@ def test_card_rejected_with_402_cancels_order(customer_api, pending_order, varia
     [httpx.ConnectTimeout("timeout"), httpx.Response(500), httpx.Response(429)],
     ids=["timeout", "error-500", "rate-limit"],
 )
-def test_ac_hu_21_2_gateway_down_keeps_order_consistent(customer_api, pending_order, mp, failure):
+def test_gateway_down_keeps_order_consistent(customer_api, pending_order, mp, failure):
     route = mp.post("/v1/orders")
     route.side_effect = [failure]
 
@@ -238,7 +234,7 @@ def test_ac_hu_21_2_gateway_down_keeps_order_consistent(customer_api, pending_or
     assert len(keys) == 2
 
 
-def test_ac_hu_21_3_second_payment_attempt_does_not_charge_twice(customer_api, pending_order, mp):
+def test_second_payment_attempt_does_not_charge_twice(customer_api, pending_order, mp):
     route = mp.post("/v1/orders").respond(
         201, json=mp_order("action_required", "waiting_transfer", redirect_url="https://b.test")
     )

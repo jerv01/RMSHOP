@@ -44,7 +44,7 @@ def get_customer_order(user, order_number: str) -> Order:
 
 
 class CheckoutView(APIView):
-    """Crea el pedido «Pendiente de Pago» desde el carrito (HU-21, checkout provisional)."""
+    """Crea el pedido «Pendiente de Pago» desde el carrito ."""
 
     permission_classes = [IsCustomer]
     throttle_classes = [ScopedRateThrottle]
@@ -65,7 +65,7 @@ class CheckoutView(APIView):
 
 
 class OrderListView(APIView):
-    """Lista los pedidos del cliente, del más reciente al más antiguo (HU-21, HU-29)."""
+    """Lista los pedidos del cliente, del más reciente al más antiguo."""
 
     permission_classes = [IsCustomer]
 
@@ -83,7 +83,7 @@ class OrderListView(APIView):
 
 
 class OrderDetailView(APIView):
-    """Detalle de un pedido del cliente con su estado en texto (AC-HU-21-1, HU-30)."""
+    """Detalle de un pedido del cliente con su estado en texto."""
 
     permission_classes = [IsCustomer]
 
@@ -101,7 +101,7 @@ class OrderDetailView(APIView):
 
 
 class OrderHistoryView(APIView):
-    """Historial completo de cambios de estado de un pedido del cliente (HU-31)."""
+    """Historial completo de cambios de estado de un pedido del cliente."""
 
     permission_classes = [IsCustomer]
 
@@ -126,7 +126,7 @@ class OrderHistoryView(APIView):
 
 
 class OrderCancelView(APIView):
-    """Permite al cliente cancelar un pedido en estado Pendiente de Pago (HU-32)."""
+    """Permite al cliente cancelar un pedido en estado Pendiente de Pago."""
 
     permission_classes = [IsCustomer]
 
@@ -178,7 +178,7 @@ class AdminOrderPagination(PageNumberPagination):
 
 
 class AdminOrderListView(APIView):
-    """Lista paginada de todos los pedidos para el administrador (HU-39)."""
+    """Lista paginada de todos los pedidos para el administrador."""
 
     permission_classes = [IsRMAdmin]
 
@@ -214,7 +214,7 @@ class OrderNotFound(ApiError):
 
 
 class AdminOrderDetailView(APIView):
-    """Detalle completo de un pedido para el administrador (HU-40)."""
+    """Detalle completo de un pedido para el administrador."""
 
     permission_classes = [IsRMAdmin]
 
@@ -237,7 +237,7 @@ class AdminOrderDetailView(APIView):
 
 
 class AdminOrderStatusUpdateView(APIView):
-    """Actualiza manualmente el estado de un pedido desde administración (HU-41)."""
+    """Actualiza manualmente el estado de un pedido desde administración."""
 
     permission_classes = [IsRMAdmin]
 

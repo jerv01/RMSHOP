@@ -185,7 +185,7 @@ def test_customer_user_cannot_create_product(customer_client):
     assert data["code"] == "permission_denied"
 
 
-# --- Pruebas HU-34: Edición y Eliminación ---
+# --- Pruebas de edición y eliminación ---
 
 
 @pytest.mark.django_db
@@ -277,7 +277,7 @@ def test_admin_delete_product_archives_without_removing_row(admin_client):
     response = admin_client.delete(detail_url)
 
     assert response.status_code == status.HTTP_204_NO_CONTENT
-    # Comprobar que sigue existiendo en BD para preservar pedidos/carritos (AC-HU-34-3)
+    # Comprobar que sigue existiendo en BD para preservar pedidos/carritos
     product.refresh_from_db()
     assert product.status == ProductStatus.ARCHIVED
 

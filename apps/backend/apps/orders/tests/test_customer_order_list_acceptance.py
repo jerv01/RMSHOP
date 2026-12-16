@@ -50,7 +50,7 @@ def api_client() -> APIClient:
 @pytest.fixture
 def customer() -> User:
     return User.objects.create(
-        clerk_user_id="user_hu29_customer_main",
+        clerk_user_id="user_customer_main",
         email="camila.herrera@rmshop.co",
         first_name="Camila",
         last_name="Herrera",
@@ -60,7 +60,7 @@ def customer() -> User:
 @pytest.fixture
 def other_customer() -> User:
     return User.objects.create(
-        clerk_user_id="user_hu29_customer_other",
+        clerk_user_id="user_customer_other",
         email="andres.castro@rmshop.co",
         first_name="Andrés",
         last_name="Castro",
@@ -79,8 +79,8 @@ def auth_client(api_client: APIClient, customer: User) -> APIClient:
 
 
 @pytest.mark.django_db
-class TestHU29AC1HappyPath:
-    """AC-HU-29-1: Dado un cliente con pedidos, cuando abre 'Mis pedidos',
+class TestHappyPath:
+    """Dado un cliente con pedidos, cuando abre 'Mis pedidos',
     entonces ve la lista con fecha, total y estado ordenada del más reciente al más antiguo.
     """
 
@@ -193,8 +193,8 @@ class TestHU29AC1HappyPath:
 
 
 @pytest.mark.django_db
-class TestHU29AC2EmptyState:
-    """AC-HU-29-2: Dado un cliente sin pedidos, cuando abre la lista,
+class TestEmptyState:
+    """Dado un cliente sin pedidos, cuando abre la lista,
     entonces la API retorna [] para mostrar 'Aún no tienes pedidos'.
     """
 
@@ -217,8 +217,8 @@ class TestHU29AC2EmptyState:
 
 
 @pytest.mark.django_db
-class TestHU29AC3HighVolume:
-    """AC-HU-29-3: Dado un cliente con muchos pedidos, cuando abre la lista,
+class TestHighVolume:
+    """Dado un cliente con muchos pedidos, cuando abre la lista,
     entonces se muestran todos sin pérdida ni duplicados (más reciente primero).
     """
 
@@ -253,7 +253,7 @@ class TestHU29AC3HighVolume:
 
 
 @pytest.mark.django_db
-class TestHU29SecurityAndIsolationRNF:
+class TestSecurityAndIsolationRNF:
     """RNF Seguridad: Un cliente nunca ve pedidos de otro (0 fugas) y acceso autenticado."""
 
     def test_unauthenticated_request_returns_401_not_authenticated(
@@ -327,7 +327,7 @@ class TestHU29SecurityAndIsolationRNF:
         other_customer: User,
     ) -> None:
         admin_user = User.objects.create(
-            clerk_user_id="user_hu29_admin",
+            clerk_user_id="user_admin",
             email="admin@rmshop.co",
             first_name="Admin",
             last_name="RM",
@@ -353,7 +353,7 @@ class TestHU29SecurityAndIsolationRNF:
 
 
 @pytest.mark.django_db
-class TestHU29PerformanceRNF:
+class TestPerformanceRNF:
     """RNF Rendimiento: La lista carga en 3 segundos o menos y sin N+1 queries."""
 
     def test_loads_50_orders_in_single_query_and_under_three_seconds(

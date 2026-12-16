@@ -162,7 +162,7 @@ beforeEach(() => {
   vi.stubGlobal("fetch", fetchMock);
 });
 
-describe("HU-61 y HU-62b: imágenes y teclado del catálogo", () => {
+describe("imágenes y teclado del catálogo", () => {
   it.each(["", "   "])("usa el nombre cuando alt_text está vacío (%j)", async (alt) => {
     const product = structuredClone(sampleProducts[0]);
     product.images![0].alt_text = alt;
@@ -232,8 +232,8 @@ describe("HU-61 y HU-62b: imágenes y teclado del catálogo", () => {
   });
 });
 
-describe("HU-1: Exploración del catálogo público sin registro", () => {
-  it("AC-HU-1-1: muestra los productos publicados con nombre, foto, categoría y precios en COP a un visitante sin sesión", async () => {
+describe("Exploración del catálogo público sin registro", () => {
+  it("muestra los productos publicados con nombre, foto, categoría y precios en COP a un visitante sin sesión", async () => {
     renderStore("/");
 
     const list = await screen.findByRole("region", { name: "Listado de productos" });
@@ -251,7 +251,7 @@ describe("HU-1: Exploración del catálogo público sin registro", () => {
     expect(within(list).getByText("Agotado")).toBeInTheDocument();
   });
 
-  it("AC-HU-1-2: muestra 'No hay productos disponibles por el momento' cuando no hay prendas publicadas", async () => {
+  it("muestra 'No hay productos disponibles por el momento' cuando no hay prendas publicadas", async () => {
     productsResponse = () => json([]);
     renderStore("/");
 
@@ -260,7 +260,7 @@ describe("HU-1: Exploración del catálogo público sin registro", () => {
     ).toBeInTheDocument();
   });
 
-  it("AC-HU-1-3: muestra hasta 30 productos publicados sin duplicados ni omisiones", async () => {
+  it("muestra hasta 30 productos publicados sin duplicados ni omisiones", async () => {
     const thirtyProducts: CatalogProduct[] = Array.from({ length: 30 }, (_, index) => ({
       ...sampleProducts[0],
       id: index + 1,
@@ -278,8 +278,8 @@ describe("HU-1: Exploración del catálogo público sin registro", () => {
   });
 });
 
-describe("HU-2: Filtrado y navegación por categoría", () => {
-  it("AC-HU-2-1 y AC-HU-2-3: filtra por 'Buzos / Sacos' y restaura el catálogo al elegir 'Todos'", async () => {
+describe("Filtrado y navegación por categoría", () => {
+  it("filtra por 'Buzos / Sacos' y restaura el catálogo al elegir 'Todos'", async () => {
     renderStore("/");
     await screen.findByText("Camiseta Oversize Lobo");
 
@@ -302,7 +302,7 @@ describe("HU-2: Filtrado y navegación por categoría", () => {
     expect(screen.getByText("Buzo Hoodie RM")).toBeInTheDocument();
   });
 
-  it("AC-HU-2-2: muestra 'No hay productos en esta categoría' cuando la categoría elegida no tiene prendas", async () => {
+  it("muestra 'No hay productos en esta categoría' cuando la categoría elegida no tiene prendas", async () => {
     renderStore("/");
     await screen.findByText("Camiseta Oversize Lobo");
 
@@ -313,8 +313,8 @@ describe("HU-2: Filtrado y navegación por categoría", () => {
   });
 });
 
-describe("HU-3: Ficha de detalle de prenda", () => {
-  it("HU-17: refleja el stock del servidor al volver a la pestaña después de una reserva de otro cliente", async () => {
+describe("Ficha de detalle de prenda", () => {
+  it("refleja el stock del servidor al volver a la pestaña después de una reserva de otro cliente", async () => {
     renderStore("/producto/camiseta-oversize-lobo");
     expect(await screen.findByRole("button", { name: "Agregar al carrito" })).toBeEnabled();
     detailResponse = () =>
@@ -334,7 +334,7 @@ describe("HU-3: Ficha de detalle de prenda", () => {
     }
   });
 
-  it("AC-HU-3-1: navega desde el catálogo a la ficha y muestra nombre, descripción, precio, material, fotografías y diseño", async () => {
+  it("navega desde el catálogo a la ficha y muestra nombre, descripción, precio, material, fotografías y diseño", async () => {
     renderStore("/");
     const cardLink = await screen.findByRole("link", {
       name: "Ver detalle de Camiseta Oversize Lobo",
@@ -362,7 +362,7 @@ describe("HU-3: Ficha de detalle de prenda", () => {
     ).toBeInTheDocument();
   });
 
-  it("AC-HU-3-2: muestra 'Producto no disponible' y enlace al catálogo cuando el producto no existe o fue despublicado", async () => {
+  it("muestra 'Producto no disponible' y enlace al catálogo cuando el producto no existe o fue despublicado", async () => {
     renderStore("/producto/prenda-inexistente");
 
     expect(
@@ -372,7 +372,7 @@ describe("HU-3: Ficha de detalle de prenda", () => {
     expect(backLink).toHaveAttribute("href", "/");
   });
 
-  it("AC-HU-3-3: muestra una sola fotografía sin espacios vacíos cuando la prenda tiene 1 foto", async () => {
+  it("muestra una sola fotografía sin espacios vacíos cuando la prenda tiene 1 foto", async () => {
     renderStore("/producto/buzo-hoodie-rm");
 
     await screen.findByRole("heading", { name: "Buzo Hoodie RM" });
@@ -383,7 +383,7 @@ describe("HU-3: Ficha de detalle de prenda", () => {
   });
 });
 
-describe("HU-6: Precio anterior visible solo con la oferta activa", () => {
+describe("Precio anterior visible solo con la oferta activa", () => {
   const base = sampleProducts[0];
 
   function serveOnly(product: CatalogProduct) {
@@ -415,28 +415,28 @@ describe("HU-6: Precio anterior visible solo con la oferta activa", () => {
     }
   }
 
-  it("AC-HU-6-1: con on_sale activo y precio anterior mayor muestra ambos precios en listado y ficha", async () => {
+  it("con on_sale activo y precio anterior mayor muestra ambos precios en listado y ficha", async () => {
     serveOnly({ ...base, on_sale: true, previous_price: "90000" });
     await expectListing({ offer: true });
   });
 
-  it("AC-HU-6-1: la ficha muestra el precio anterior tachado junto al vigente", async () => {
+  it("la ficha muestra el precio anterior tachado junto al vigente", async () => {
     serveOnly({ ...base, on_sale: true, previous_price: "90000" });
     await expectDetail({ offer: true });
   });
 
-  it("AC-HU-6-2: con on_sale inactivo oculta el precio anterior aunque esté registrado", async () => {
+  it("con on_sale inactivo oculta el precio anterior aunque esté registrado", async () => {
     serveOnly({ ...base, on_sale: false, previous_price: "90000" });
     await expectListing({ offer: false });
   });
 
-  it("AC-HU-6-2: la ficha solo muestra el precio vigente cuando la oferta está desactivada", async () => {
+  it("la ficha solo muestra el precio vigente cuando la oferta está desactivada", async () => {
     serveOnly({ ...base, on_sale: false, previous_price: "90000" });
     await expectDetail({ offer: false });
   });
 
   it.each([null, "", "75000", "60000"])(
-    "AC-HU-6-3: con on_sale activo y precio anterior inválido (%s) solo muestra el precio vigente",
+    "con on_sale activo y precio anterior inválido (%s) solo muestra el precio vigente",
     async (previousPrice) => {
       serveOnly({ ...base, on_sale: true, previous_price: previousPrice });
       await expectListing({ offer: false });
@@ -444,8 +444,8 @@ describe("HU-6: Precio anterior visible solo con la oferta activa", () => {
   );
 });
 
-describe("HU-59 y HU-60: Diseño adaptable e idioma español", () => {
-  it("AC-HU-59-1 y AC-HU-60-1: incluye barra de anuncio en español, contenedor sin desborde horizontal y chips táctiles de 44px (min-h-11)", async () => {
+describe("Diseño adaptable e idioma español", () => {
+  it("incluye barra de anuncio en español, contenedor sin desborde horizontal y chips táctiles de 44px (min-h-11)", async () => {
     const { container } = renderStore("/");
     await screen.findByText("Camiseta Oversize Lobo");
 

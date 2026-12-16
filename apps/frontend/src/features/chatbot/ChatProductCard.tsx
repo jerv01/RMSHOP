@@ -6,7 +6,7 @@ import type { ChatProduct } from "./types";
 
 const MAX_VARIANTS = 4;
 
-/** Tarjeta con datos reales del catálogo que devolvió el asistente (HU-52). */
+/** Tarjeta con datos reales del catálogo que devolvió el asistente. */
 export function ChatProductCard({ product }: { product: ChatProduct }) {
   const addCartItem = useAddCartItem();
   const [addedVariantId, setAddedVariantId] = useState<number | null>(null);

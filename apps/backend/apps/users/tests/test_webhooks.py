@@ -102,8 +102,8 @@ def test_user_deleted_anonymizes_the_user_keeping_the_row_and_is_idempotent(api_
 
 @pytest.mark.django_db
 def test_user_created_for_an_admin_creates_the_local_row(api_client):
-    # HU-12: a los administradores invitados no se les envía el correo de bienvenida de clientes
-    # (HU-43 aún no existe; el manejador omite el envío cuando `public_metadata.role == "admin"`).
+    # A los administradores invitados no se les envía el correo de bienvenida de clientes
+    # (el manejador omite el envío cuando `public_metadata.role == "admin"`).
     response = post_event(api_client, "user.created", user_data(public_metadata={"role": "admin"}))
 
     assert response.status_code == 200

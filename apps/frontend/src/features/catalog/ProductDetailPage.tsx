@@ -29,7 +29,7 @@ export function ProductDetailPage() {
   const colors = useMemo(() => Array.from(new Set(variants.map((v) => v.color))), [variants]);
   const sizes = useMemo(() => Array.from(new Set(variants.map((v) => v.size))), [variants]);
 
-  // Preseleccionar la primera variante disponible o la primera existente (AC-HU-4-3)
+  // Preseleccionar la primera variante disponible o la primera existente
   const defaultVariant = useMemo(
     () => variants.find((v) => v.stock_quantity > 0) ?? variants[0] ?? null,
     [variants],
@@ -102,7 +102,7 @@ export function ProductDetailPage() {
       </div>
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-        {/* Galería de fotografías sin espacios vacíos (AC-HU-3-3) */}
+        {/* Galería de fotografías sin espacios vacíos */}
         <section aria-label="Fotografías del producto" className="lg:col-span-7">
           {images.length === 0 ? (
             <div className="flex aspect-4/5 w-full items-center justify-center rounded-[2px] border border-border bg-surface p-6 text-center text-sm text-muted">
@@ -141,7 +141,7 @@ export function ProductDetailPage() {
           )}
         </section>
 
-        {/* Atributos y selector de variantes (AC-HU-3-1, HU-4, HU-5) */}
+        {/* Atributos y selector de variantes */}
         <section
           aria-label="Información de la prenda"
           className="flex flex-col justify-between space-y-6 lg:col-span-5"

@@ -75,7 +75,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("HU-33 y HU-34", () => {
+describe("gestión de productos", () => {
   it("conserva las categorías sin mostrar el aviso eliminado", () => {
     setup(<ProductCreatePage />);
     expect(screen.queryByText(/Si el ID no coincide con tu base/)).not.toBeInTheDocument();
@@ -156,11 +156,11 @@ describe("HU-33 y HU-34", () => {
     await screen.findByText("Listado de sesión");
     expect(api).toHaveBeenCalledWith("/admin/products/9", { method: "DELETE" });
   });
-  it("HU-7: el interruptor En oferta está desactivado por defecto al crear", () => {
+  it("el interruptor En oferta está desactivado por defecto al crear", () => {
     setup(<ProductCreatePage />);
     expect(screen.getByRole("checkbox", { name: "En oferta" })).not.toBeChecked();
   });
-  it("AC-HU-7-1: activa la oferta con un precio anterior mayor y envía on_sale", async () => {
+  it("activa la oferta con un precio anterior mayor y envía on_sale", async () => {
     api.mockImplementation((path: string, options?: { method: string }) => {
       if (options?.method === "PATCH") return Promise.resolve({ ...product, on_sale: true });
       return Promise.resolve(path === "/admin/products/9" ? product : []);
@@ -183,7 +183,7 @@ describe("HU-33 y HU-34", () => {
       }),
     );
   });
-  it("AC-HU-7-2: desactiva la oferta conservando el precio anterior", async () => {
+  it("desactiva la oferta conservando el precio anterior", async () => {
     const onSale = { ...product, on_sale: true };
     api.mockImplementation((path: string, options?: { method: string }) => {
       if (options?.method === "PATCH") return Promise.resolve({ ...onSale, on_sale: false });
@@ -210,7 +210,7 @@ describe("HU-33 y HU-34", () => {
     );
   });
   it.each(["", "75000", "60000"])(
-    "AC-HU-7-3: impide guardar con oferta activa y precio anterior inválido (%s)",
+    "impide guardar con oferta activa y precio anterior inválido (%s)",
     async (previousPrice) => {
       api.mockImplementation((path: string) =>
         Promise.resolve(path === "/admin/products/9" ? product : []),
@@ -249,16 +249,13 @@ describe("HU-33 y HU-34", () => {
   });
 });
 
-describe("HU-35", () => {
-  it.each(["", "   "])(
-    "HU-61: usa el nombre del producto si falta descripción (%j)",
-    async (alt) => {
-      api.mockResolvedValue([{ ...photo, alt_text: alt }]);
-      setup(<ProductImages productName={product.name} productId={9} published={false} />);
-      expect(await screen.findByRole("img", { name: product.name })).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Mover foto 1 antes" })).toHaveAccessibleName();
-    },
-  );
+describe("imágenes de productos", () => {
+  it.each(["", "   "])("usa el nombre del producto si falta descripción (%j)", async (alt) => {
+    api.mockResolvedValue([{ ...photo, alt_text: alt }]);
+    setup(<ProductImages productName={product.name} productId={9} published={false} />);
+    expect(await screen.findByRole("img", { name: product.name })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Mover foto 1 antes" })).toHaveAccessibleName();
+  });
   it("resuelve URLs relativas y valida tamaño y formato", () => {
     expect(imageUrl("/media/photo.webp")).toBe("http://localhost:8000/media/photo.webp");
     expect(imageUrl("https://cdn.example.com/photo.webp")).toBe(
@@ -322,8 +319,8 @@ describe("HU-35", () => {
   });
 });
 
-describe("HU-36", () => {
-  it("HU-63: marca color y talla simultáneamente sin crear variantes", async () => {
+describe("variantes de productos", () => {
+  it("marca color y talla simultáneamente sin crear variantes", async () => {
     api.mockResolvedValue([]);
     setup(<ProductVariants productId={9} />);
     const button = await screen.findByRole("button", { name: "Agregar variante" });
@@ -394,7 +391,7 @@ describe("HU-36", () => {
   });
 });
 
-describe("HU-37", () => {
+describe("inventario", () => {
   function mockStockApi() {
     let stock = 10;
     const movements: StockMovement[] = [

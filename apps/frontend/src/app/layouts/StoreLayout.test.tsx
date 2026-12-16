@@ -24,7 +24,7 @@ function store(path = "/") {
   );
 }
 
-describe("HU-64: configuración de Instagram", () => {
+describe("configuración de Instagram", () => {
   it.each([
     undefined,
     "",
@@ -57,7 +57,7 @@ describe("HU-64: configuración de Instagram", () => {
     "/datos-personales",
     "/pagina-inexistente",
   ])("ofrece el enlace seguro en el layout público (%s)", (path) => {
-    // Perfil oficial confirmado por la clienta para HU-64.
+    // Perfil oficial confirmado por la clienta.
     env.instagramUrl = instagramProfileUrl("https://www.instagram.com/rm_2024w/");
     store(path);
     const link = screen.getByRole("link", { name: "Instagram de RM" });

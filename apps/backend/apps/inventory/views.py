@@ -18,7 +18,7 @@ from apps.users.permissions import IsRMAdmin
 
 
 class AdminVariantStockAdjustmentView(APIView):
-    """Ajusta manualmente el stock de una variante de producto (HU-37).
+    """Ajusta manualmente el stock de una variante de producto.
 
     Permite aumentar o ajustar el stock para reflejar ingresos de mercancía física.
     Cada cambio queda registrado en la tabla `stock_movements` con fecha, hora,
@@ -70,7 +70,7 @@ class AdminVariantStockAdjustmentView(APIView):
 
 
 class AdminVariantStockMovementsListView(APIView):
-    """Consulta el historial de movimientos de stock para una variante (HU-37)."""
+    """Consulta el historial de movimientos de stock para una variante."""
 
     permission_classes = [IsRMAdmin]
 

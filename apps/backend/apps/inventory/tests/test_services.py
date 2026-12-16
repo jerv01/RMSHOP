@@ -41,7 +41,7 @@ def admin_user(db):
 
 @pytest.mark.django_db
 def test_adjust_stock_increase_happy_path(product_and_variant, admin_user):
-    """AC-HU-37-1: Dada una combinación con stock 3, al sumar 2, el stock pasa a 5."""
+    """Dada una combinación con stock 3, al sumar 2, el stock pasa a 5."""
     product, variant = product_and_variant
 
     updated_variant, movement = adjust_variant_stock(
@@ -65,7 +65,7 @@ def test_adjust_stock_increase_happy_path(product_and_variant, admin_user):
 
 @pytest.mark.django_db
 def test_adjust_stock_from_zero_exhausted(product_and_variant, admin_user):
-    """AC-HU-37-3: Combinación agotada (stock 0), al incrementarse queda disponible."""
+    """Combinación agotada (stock 0), al incrementarse queda disponible."""
     _, variant = product_and_variant
     variant.stock_quantity = 0
     variant.save(update_fields=["stock_quantity"])
@@ -101,7 +101,7 @@ def test_adjust_stock_reductive_valid(product_and_variant, admin_user):
 
 @pytest.mark.django_db
 def test_adjust_stock_negative_resulting_stock_rejected(product_and_variant, admin_user):
-    """AC-HU-37-2: Cantidad que resulte en stock negativo se rechaza con error de validación."""
+    """Cantidad que resulte en stock negativo se rechaza con error de validación."""
     _, variant = product_and_variant
 
     with pytest.raises(ValidationError) as exc_info:

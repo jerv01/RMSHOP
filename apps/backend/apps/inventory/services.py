@@ -17,7 +17,7 @@ def adjust_variant_stock(
 ) -> tuple[ProductVariant, StockMovement]:
     """Ajusta manualmente el stock de una variante de producto registrando auditoría.
 
-    Reglas de negocio (HU-37):
+    Reglas de negocio:
     - Concurrencia atómica con select_for_update.
     - delta != 0.
     - El stock resultante (stock_quantity + delta) debe ser mayor o igual a 0.

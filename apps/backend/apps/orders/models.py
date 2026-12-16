@@ -3,7 +3,7 @@ from django.db import models
 
 
 class OrderStatus(models.TextChoices):
-    """Estados del pedido (arquitectura §5). La etiqueta es el texto que ve el cliente (HU-21)."""
+    """Estados del pedido (arquitectura §5). La etiqueta es el texto que ve el cliente."""
 
     PENDING_PAYMENT = "pending_payment", "Pendiente de Pago"
     PAYMENT_APPROVED = "payment_approved", "Pago aprobado"
@@ -34,7 +34,7 @@ class Order(models.Model):
     address_line = models.CharField(max_length=255)
     recipient_name = models.CharField(max_length=120)
     phone = models.CharField(max_length=20)
-    # Límite para recibir respuesta del pago; después aplica la cancelación de HU-24.
+    # Límite para recibir respuesta del pago; después se cancela automáticamente.
     payment_expires_at = models.DateTimeField()
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

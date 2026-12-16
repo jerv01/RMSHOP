@@ -74,7 +74,7 @@ async function validShipping() {
 
 beforeEach(() => vi.clearAllMocks());
 
-describe("HU-63: errores accesibles de envío", () => {
+describe("errores accesibles de envío", () => {
   it("marca todos los errores en menos de un segundo sin crear un pedido", async () => {
     checkout();
     const start = performance.now();
@@ -84,7 +84,7 @@ describe("HU-63: errores accesibles de envío", () => {
     expectError(field("Teléfono de contacto"), /teléfono.*válido/);
     const elapsed = performance.now() - start;
     console.info(
-      `HU-63 envío: ${elapsed.toFixed(1)} ms desde activación hasta errores renderizados (JSDOM)`,
+      `envío: ${elapsed.toFixed(1)} ms desde activación hasta errores renderizados (JSDOM)`,
     );
     expect(elapsed).toBeLessThanOrEqual(1000);
     expect(mocks.create).not.toHaveBeenCalled();
@@ -143,7 +143,7 @@ describe("HU-63: errores accesibles de envío", () => {
   });
 });
 
-describe("HU-62b y HU-63: PSE", () => {
+describe("PSE", () => {
   it("selecciona el medio con flechas y Espacio y recorre el formulario por teclado", async () => {
     payment();
     const user = userEvent.setup();
@@ -176,7 +176,7 @@ describe("HU-62b y HU-63: PSE", () => {
     ])
       expectError(field(name), /Ingresa/);
     const elapsed = performance.now() - start;
-    console.info(`HU-63 PSE: ${elapsed.toFixed(1)} ms hasta errores renderizados (JSDOM)`);
+    console.info(`PSE: ${elapsed.toFixed(1)} ms hasta errores renderizados (JSDOM)`);
     expect(elapsed).toBeLessThanOrEqual(1000);
     await user.type(field("Número de documento"), "12345678");
     expect(field("Número de documento")).toHaveAttribute("aria-invalid", "false");

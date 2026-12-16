@@ -209,7 +209,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("HU-39: listado administrativo", () => {
+describe("listado administrativo", () => {
   it("muestra todos los clientes, estado, moneda y fecha de Colombia y navega al detalle", async () => {
     mount();
     const list = await screen.findByRole("list", { name: "Pedidos de todos los clientes" });
@@ -298,7 +298,7 @@ describe("HU-39: listado administrativo", () => {
   });
 });
 
-describe("HU-40: detalle y seguridad", () => {
+describe("detalle y seguridad", () => {
   it("muestra comprador, destinatario, variantes, cantidades, precios, totales e historial cronológico", async () => {
     mount("/admin/pedidos/RM-000001");
     await screen.findByRole("heading", { name: "Cliente" });
@@ -385,7 +385,7 @@ describe("HU-40: detalle y seguridad", () => {
   });
 });
 
-describe("HU-41: cambios manuales", () => {
+describe("cambios manuales", () => {
   it.each([
     ["payment_approved", "in_preparation"],
     ["in_preparation", "shipped"],
@@ -513,7 +513,7 @@ describe("HU-41: cambios manuales", () => {
   });
 });
 
-describe("HU-42: observar eventos reales", () => {
+describe("observar eventos reales", () => {
   it("ordena cambios simultáneos por id sin unir transiciones", async () => {
     current = {
       ...base,

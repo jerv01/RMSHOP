@@ -1,13 +1,12 @@
-"""Herramientas del carrito y del checkout que el modelo puede llamar (HU-53, HU-53b, HU-54).
+"""Herramientas del carrito y del checkout que el modelo puede llamar.
 
 Las herramientas **no escriben** en la base de datos: validan la petición con las mismas reglas
-del carrito (HU-13, HU-14, HU-15, HU-18) y registran la acción en el `ToolContext`. Las
+del carrito y registran la acción en el `ToolContext`. Las
 acciones se aplican en `services` solo si la respuesta final del modelo es válida, así una
-interpretación incorrecta o una respuesta vacía no cambian el carrito (AC-HU-53-4,
-AC-HU-53b-4).
+interpretación incorrecta o una respuesta vacía no cambian el carrito.
 
 Todas trabajan sobre el carrito del cliente con sesión (`context.user`); ningún argumento del
-modelo permite elegir otro cliente (AC-HU-53-5, AC-HU-53b-5). Ninguna recibe datos de pago.
+modelo permite elegir otro cliente. Ninguna recibe datos de pago.
 """
 
 from typing import Any
@@ -150,7 +149,7 @@ def add_to_cart(
     size: str = "",
     quantity: Any = 1,
 ) -> dict[str, Any]:
-    """Valida agregar una variante (misma regla que HU-13) y deja la acción pendiente."""
+    """Valida agregar una variante (misma regla que el carrito) y deja la acción pendiente."""
     if context.user is None:
         return _NO_SESSION
     product, color, size = _clean_arg(product), _clean_arg(color), _clean_arg(size)
@@ -263,7 +262,7 @@ def update_cart_item(
     size: str = "",
     quantity: Any = None,
 ) -> dict[str, Any]:
-    """Valida cambiar la cantidad de un ítem (misma regla que HU-15) y deja la acción pendiente."""
+    """Valida cambiar la cantidad de un ítem (regla del carrito) y deja la acción pendiente."""
     if context.user is None:
         return _NO_SESSION
     product, color, size = _clean_arg(product), _clean_arg(color), _clean_arg(size)
@@ -319,7 +318,7 @@ def update_cart_item(
 def remove_cart_item(
     *, context: ToolContext, product: str = "", color: str = "", size: str = ""
 ) -> dict[str, Any]:
-    """Valida quitar un ítem (misma regla que HU-14) y deja la acción pendiente."""
+    """Valida quitar un ítem (misma regla que el carrito) y deja la acción pendiente."""
     if context.user is None:
         return _NO_SESSION
     product, color, size = _clean_arg(product), _clean_arg(color), _clean_arg(size)
@@ -353,9 +352,9 @@ def remove_cart_item(
 
 
 def prepare_checkout(*, context: ToolContext) -> dict[str, Any]:
-    """Deja el carrito listo para pagar en la pasarela, sin cobrar nada (HU-54).
+    """Deja el carrito listo para pagar en la pasarela, sin cobrar nada.
 
-    Las reservas vencidas se vuelven a verificar contra el stock actual (AC-HU-54-3).
+    Las reservas vencidas se vuelven a verificar contra el stock actual.
     """
     if context.user is None:
         return _NO_SESSION

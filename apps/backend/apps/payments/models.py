@@ -17,7 +17,7 @@ class PaymentStatus(models.TextChoices):
     ERROR = "error", "Error de comunicación"
 
 
-# Un pago en estos estados bloquea un nuevo intento sobre el mismo pedido (AC-HU-21-3).
+# Un pago en estos estados bloquea un nuevo intento sobre el mismo pedido.
 ACTIVE_PAYMENT_STATUSES = [
     PaymentStatus.INITIATED,
     PaymentStatus.PROCESSING,

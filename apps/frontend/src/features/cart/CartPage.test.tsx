@@ -119,7 +119,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-describe("HU-14 y HU-15: página del carrito", () => {
+describe("página del carrito", () => {
   it("consulta con token y muestra nombre, variante, cantidad, precio, subtotales y total", async () => {
     mount();
     await screen.findByRole("list", { name: "Artículos del carrito" });

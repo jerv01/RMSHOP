@@ -40,8 +40,8 @@ def shipping_zone(db) -> ShippingZone:
 @pytest.fixture
 def customer(db) -> User:
     return User.objects.create(
-        clerk_user_id="user_hu32_customer_1",
-        email="customer1.hu32@example.com",
+        clerk_user_id="user_customer_1",
+        email="customer1.t32@example.com",
         first_name="Valeria",
         last_name="Gomez",
     )
@@ -50,8 +50,8 @@ def customer(db) -> User:
 @pytest.fixture
 def other_customer(db) -> User:
     return User.objects.create(
-        clerk_user_id="user_hu32_customer_2",
-        email="customer2.hu32@example.com",
+        clerk_user_id="user_customer_2",
+        email="customer2.t32@example.com",
         first_name="Camila",
         last_name="Rojas",
     )
@@ -60,13 +60,13 @@ def other_customer(db) -> User:
 @pytest.fixture
 def variant(db) -> ProductVariant:
     category, _ = Category.objects.get_or_create(
-        slug="anillos-hu32",
-        defaults={"name": "Anillos HU32"},
+        slug="anillos-t32",
+        defaults={"name": "Anillos T32"},
     )
     product = Product.objects.create(
-        name="Anillo Solitario HU32",
-        slug="anillo-solitario-hu32",
-        description="Prenda/accesorio de prueba para HU-32",
+        name="Anillo Solitario T32",
+        slug="anillo-solitario-t32",
+        description="Prenda/accesorio de prueba para cancelación",
         category=category,
         price=Decimal("45000"),
         material="Acero inoxidable",
@@ -96,8 +96,8 @@ def _claims_for(user: User, role: str | None = None) -> ClerkClaims:
 
 
 @pytest.mark.django_db
-class TestHU32CancelCustomerOrderAcceptance:
-    """Pruebas de aceptación y RNF para HU-32: Cancelar pedido por el cliente."""
+class TestCancelCustomerOrderAcceptance:
+    """Pruebas de aceptación y no funcionales: cancelar pedido por el cliente."""
 
     def test_ac1_happy_path_cancels_pending_order_restores_stock_and_records_history(
         self,

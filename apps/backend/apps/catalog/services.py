@@ -33,7 +33,7 @@ _UNSET = _Unset()
 def _offer_is_consistent(
     *, on_sale: bool, price: Decimal | None, previous_price: Decimal | None
 ) -> bool:
-    """Con oferta activa se exige `previous_price > price` (AC-HU-7-3)."""
+    """Con oferta activa se exige `previous_price > price`."""
     if not on_sale:
         return True
     return previous_price is not None and price is not None and previous_price > price
@@ -177,8 +177,8 @@ def update_product(
     """Actualiza los atributos de un producto existente con validaciones en COP.
 
     - `previous_price` omitido conserva el valor; `None` o `""` lo limpian.
-    - Desactivar `on_sale` no borra `previous_price` (AC-HU-7-2).
-    - El estado final debe cumplir `previous_price > price` si `on_sale` (AC-HU-7-3).
+    - Desactivar `on_sale` no borra `previous_price`.
+    - El estado final debe cumplir `previous_price > price` si `on_sale`.
     """
     product = Product.objects.select_for_update().get(pk=product_id)
     errors: dict[str, list[str]] = {}
@@ -278,7 +278,7 @@ def update_product(
 
 @transaction.atomic
 def delete_product(*, product_id: int) -> Product:
-    """Elimina lógicamente un producto archivándolo (AC-HU-34-3)."""
+    """Elimina lógicamente un producto archivándolo."""
     product = Product.objects.select_for_update().get(pk=product_id)
     product.status = ProductStatus.ARCHIVED
     product.save(update_fields=["status", "updated_at"])
@@ -352,7 +352,7 @@ def upload_product_image(
     alt_text: str = "",
     position: int | None = None,
 ) -> ProductImage:
-    """Carga y optimiza una foto para el producto (límite de 3, AC-HU-35-3)."""
+    """Carga y optimiza una foto para el producto (límite de 3)."""
     product = Product.objects.select_for_update().get(pk=product_id)
 
     # Validar límite de 3 fotografías
@@ -361,7 +361,7 @@ def upload_product_image(
             {"image": ["El producto ya tiene el máximo permitido de 3 fotografías."]}
         )
 
-    # Fallback de alt_text si viene vacío (AC-HU-61-2)
+    # Fallback de alt_text si viene vacío
     cleaned_alt = (alt_text or "").strip()
     if not cleaned_alt:
         cleaned_alt = product.name
@@ -456,7 +456,7 @@ def create_product_variant(
     size: str,
     stock_quantity: int = 0,
 ) -> ProductVariant:
-    """Crea una variante de producto validando unicidad (AC-HU-36-1, AC-HU-36-2)."""
+    """Crea una variante de producto validando unicidad."""
     product = Product.objects.select_for_update().get(pk=product_id)
     norm_color, norm_size = _normalize_variant_attributes(color, size)
 
@@ -530,7 +530,7 @@ def bulk_create_variants(
 
 @transaction.atomic
 def delete_product_variant(*, product_id: int, variant_id: int) -> None:
-    """Elimina una variante de producto solo si su stock es 0 (AC-HU-36-3)."""
+    """Elimina una variante de producto solo si su stock es 0."""
     product = Product.objects.select_for_update().get(pk=product_id)
     variant = product.variants.select_for_update().get(pk=variant_id)
 

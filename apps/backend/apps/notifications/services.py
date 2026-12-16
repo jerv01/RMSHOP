@@ -1,4 +1,4 @@
-"""Envío de correos transaccionales: bienvenida (HU-43) y pedidos (HU-46 a HU-49)."""
+"""Envío de correos transaccionales: bienvenida y pedidos."""
 
 import logging
 import smtplib
@@ -62,11 +62,11 @@ def _welcome_message(user: User) -> EmailMultiAlternatives:
     return message
 
 
-# --- Correos de pedido (HU-46 a HU-49) ------------------------------------------------------
+# --- Correos de pedido ------------------------------------------------------
 
 E = NotificationLog.Event
 
-# Estado de llegada -> correo. Un cambio genera a lo sumo un correo (HU-49, P-16).
+# Estado de llegada -> correo. Un cambio genera a lo sumo un correo.
 _EVENT_BY_STATUS = {
     OrderStatus.PENDING_PAYMENT: E.ORDER_CREATED,
     OrderStatus.PAYMENT_APPROVED: E.PAYMENT_APPROVED,
@@ -97,8 +97,7 @@ def order_event_for(*, from_status: str, to_status: str) -> str | None:
     """Correo que corresponde a una transición, o None si no se envía ninguno.
 
     El rechazo del pago cancela el pedido en un segundo cambio (Pago rechazado -> Cancelado);
-    el correo de rechazo ya informa la cancelación, así que ese segundo cambio no envía otro
-    (AC-HU-47-2, AC-HU-49-2).
+    el correo de rechazo ya informa la cancelación, así que ese segundo cambio no envía otro.
     """
     if from_status == OrderStatus.PAYMENT_REJECTED and to_status == OrderStatus.CANCELLED:
         return None
@@ -110,7 +109,7 @@ def queue_order_email(*, order: Order, event: str) -> None:
 
     El registro nace en la misma transacción que el cambio de estado: si el envío falla o el
     proceso cae antes de enviarlo, el reintento programado lo encuentra. Por la unicidad
-    (pedido, evento), procesar dos veces el mismo resultado no duplica el correo (AC-HU-47-3).
+    (pedido, evento), procesar dos veces el mismo resultado no duplica el correo.
     """
     if not order.user.email:
         return
@@ -193,7 +192,7 @@ def _deliver(log_id: int) -> None:
 
 
 def send_welcome_email(user: User) -> NotificationLog | None:
-    """Envía el correo de bienvenida a un cliente una sola vez (HU-43).
+    """Envía el correo de bienvenida a un cliente una sola vez.
 
     El envío se programa para después de confirmar la transacción. Un fallo no afecta a quien
     llama: queda en `notification_log` y `retry_failed_notifications` lo reintenta.
