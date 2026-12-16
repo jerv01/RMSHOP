@@ -40,4 +40,6 @@ RUN DJANGO_SECRET_KEY=solo-para-construir DATABASE_URL=postgres://build:build@lo
     python manage.py collectstatic --noinput
 USER app
 EXPOSE 8000
-CMD ["gunicorn", "config.wsgi", "--bind", "0.0.0.0:8000"]
+# Render define PORT. Las migraciones corren al arrancar porque el plan gratuito de Render no
+# tiene pre-deploy command. El timeout supera el de Gemini (30 s) para no cortar el chatbot.
+CMD ["sh", "-c", "python manage.py migrate --noinput && exec gunicorn config.wsgi --bind 0.0.0.0:${PORT:-8000} --workers 2 --timeout 60 --no-control-socket --access-logfile -"]
