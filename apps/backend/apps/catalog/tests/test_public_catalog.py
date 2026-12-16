@@ -46,7 +46,7 @@ def test_public_products_list_only_published_with_variants(api_client):
         stock_quantity=4,
     )
 
-    # Publicado sin variantes: no se lista (HU-1)
+    # Publicado sin variantes: no se lista
     Product.objects.create(
         name="Camiseta Sin Variantes",
         slug="camiseta-sin-variantes",
@@ -124,7 +124,7 @@ def test_public_product_detail_by_slug(api_client):
 
 @pytest.mark.django_db
 def test_public_product_detail_reflects_active_reservation_as_out_of_stock(api_client):
-    """HU-17 / AC-HU-17-1: Variante con stock físico 1 reservada en carrito aparece agotada."""
+    """Variante con stock físico 1 reservada en carrito aparece agotada."""
     category = Category.objects.get(slug="camisetas-tops")
     product = Product.objects.create(
         name="Camiseta Reserva",

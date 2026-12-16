@@ -9,7 +9,7 @@ class PaymentGatewayNotConfigured(ServiceUnavailable):
 
 
 class PaymentGatewayUnavailable(ServiceUnavailable):
-    """MercadoPago no respondió a tiempo o falló (AC-HU-21-2). El pedido sigue pendiente."""
+    """MercadoPago no respondió a tiempo o falló. El pedido sigue pendiente."""
 
     default_code = "payment_gateway_unavailable"
     default_detail = (

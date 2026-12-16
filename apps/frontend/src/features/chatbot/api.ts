@@ -10,7 +10,7 @@ export const MAX_HISTORY = 10;
 
 export const chatUsageKey = (userId: string | null | undefined) => ["chat-usage", userId] as const;
 
-/** Uso del día del cliente (HU-51). Solo se consulta con sesión y con el chat abierto. */
+/** Uso del día del cliente. Solo se consulta con sesión y con el chat abierto. */
 export function useChatUsage(enabled: boolean) {
   const { isLoaded, isSignedIn, userId } = useAuth();
   const api = useApi();
@@ -32,7 +32,7 @@ export function useSendChatMessage() {
       api<ChatReply>("/chat/messages", { method: "POST", json: input }),
     onSuccess: (reply) => {
       client.setQueryData(chatUsageKey(userId), reply.usage);
-      // El asistente cambió el carrito (HU-53, HU-53b): el contador y la página se refrescan.
+      // El asistente cambió el carrito: el contador y la página se refrescan.
       if (reply.cart_updated) {
         void client.invalidateQueries({ queryKey: cartKey(userId) });
         void client.invalidateQueries({ queryKey: ["catalog"] });

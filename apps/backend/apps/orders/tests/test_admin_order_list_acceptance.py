@@ -22,8 +22,8 @@ def api_client() -> APIClient:
 @pytest.fixture
 def admin_user(db) -> User:
     return User.objects.create(
-        clerk_user_id="user_hu39_admin",
-        email="admin.hu39@rmshop.co",
+        clerk_user_id="user_admin",
+        email="admin.t39@rmshop.co",
         first_name="Admin",
         last_name="RM",
     )
@@ -32,7 +32,7 @@ def admin_user(db) -> User:
 @pytest.fixture
 def customer_user(db) -> User:
     return User.objects.create(
-        clerk_user_id="user_hu39_customer_1",
+        clerk_user_id="user_customer_1",
         email="ana.perez@rmshop.co",
         first_name="Ana",
         last_name="Pérez",
@@ -42,7 +42,7 @@ def customer_user(db) -> User:
 @pytest.fixture
 def second_customer_user(db) -> User:
     return User.objects.create(
-        clerk_user_id="user_hu39_customer_2",
+        clerk_user_id="user_customer_2",
         email="carlos.gomez@rmshop.co",
         first_name="",
         last_name="",
@@ -99,8 +99,8 @@ def _create_order(
 
 
 @pytest.mark.django_db
-class TestHU39AC1AdminListOrdersHappyPath:
-    """AC-HU-39-1 (Camino feliz):
+class TestAdminListOrdersHappyPath:
+    """Camino feliz:
     Dados pedidos existentes de distintos clientes, cuando el administrador
     abre "Pedidos", entonces ve la lista con cliente, fecha, total y estado,
     ordenada del más reciente al más antiguo y filtrable por los 7 estados.
@@ -231,8 +231,8 @@ class TestHU39AC1AdminListOrdersHappyPath:
 
 
 @pytest.mark.django_db
-class TestHU39AC2EmptyAdminOrdersList:
-    """AC-HU-39-2 (Alternativo/Error):
+class TestEmptyAdminOrdersList:
+    """Alternativo/Error:
     Dado que no hay pedidos (o el filtro no coincide), cuando el administrador
     abre la lista, entonces ve "No hay pedidos".
     """
@@ -279,8 +279,8 @@ class TestHU39AC2EmptyAdminOrdersList:
 
 
 @pytest.mark.django_db
-class TestHU39AC3PaginationAndValidation:
-    """AC-HU-39-3 (Caso límite):
+class TestPaginationAndValidation:
+    """Caso límite:
     Dada una lista extensa de pedidos (45+), cuando se consulta, entonces se
     muestra paginada sin pérdida ni duplicados.
     """
@@ -370,7 +370,7 @@ class TestHU39AC3PaginationAndValidation:
 
 
 @pytest.mark.django_db
-class TestHU39RNFSecurityAndPerformance:
+class TestRNFSecurityAndPerformance:
     """RNF Seguridad (RBAC: solo administradores ven todos los pedidos)
     y RNF Rendimiento (<= 3 segundos y sin N+1 queries).
     """
@@ -424,7 +424,7 @@ class TestHU39RNFSecurityAndPerformance:
 
         for idx in range(50):
             customer = User.objects.create(
-                clerk_user_id=f"user_hu39_perf_{idx}",
+                clerk_user_id=f"user_perf_{idx}",
                 email=f"perf{idx}@rmshop.co",
                 first_name=f"Cliente{idx}",
                 last_name="RM",

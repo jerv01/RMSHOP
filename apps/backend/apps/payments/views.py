@@ -36,7 +36,7 @@ def _result(request, order_number: str) -> dict:
 
 
 class OrderPaymentView(APIView):
-    """Inicia el pago de un pedido con tarjeta débito o PSE en MercadoPago (HU-19, HU-20)."""
+    """Inicia el pago de un pedido con tarjeta débito o PSE en MercadoPago."""
 
     permission_classes = [IsCustomer]
     throttle_classes = [ScopedRateThrottle]
@@ -84,7 +84,7 @@ class OrderPaymentSyncView(APIView):
 
 
 class PseBankListView(APIView):
-    """Bancos disponibles para pagar con PSE (HU-20)."""
+    """Bancos disponibles para pagar con PSE."""
 
     permission_classes = [IsCustomer]
 
@@ -98,7 +98,7 @@ class PseBankListView(APIView):
 
 
 class MercadoPagoWebhookView(APIView):
-    """Notificaciones de MercadoPago (HU-22, HU-23). Público, protegido por x-signature."""
+    """Notificaciones de MercadoPago. Público, protegido por x-signature."""
 
     authentication_classes: list = []
     permission_classes = [AllowAny]

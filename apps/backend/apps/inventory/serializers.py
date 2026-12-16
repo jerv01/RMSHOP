@@ -6,7 +6,7 @@ from apps.users.models import User
 
 
 class StockAdjustmentInputSerializer(serializers.Serializer):
-    """Payload para ajuste manual de stock por variante (HU-37)."""
+    """Payload para ajuste manual de stock por variante."""
 
     delta = serializers.IntegerField(
         required=True,

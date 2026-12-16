@@ -209,7 +209,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("HU-39: listado administrativo", () => {
+describe("listado administrativo", () => {
   it("muestra todos los clientes, estado, moneda y fecha de Colombia y navega al detalle", async () => {
     mount();
     const list = await screen.findByRole("list", { name: "Pedidos de todos los clientes" });
@@ -298,7 +298,7 @@ describe("HU-39: listado administrativo", () => {
   });
 });
 
-describe("HU-40: detalle y seguridad", () => {
+describe("detalle y seguridad", () => {
   it("muestra comprador, destinatario, variantes, cantidades, precios, totales e historial cronológico", async () => {
     mount("/admin/pedidos/RM-000001");
     await screen.findByRole("heading", { name: "Cliente" });
@@ -385,7 +385,7 @@ describe("HU-40: detalle y seguridad", () => {
   });
 });
 
-describe("HU-41: cambios manuales", () => {
+describe("cambios manuales", () => {
   it.each([
     ["payment_approved", "in_preparation"],
     ["in_preparation", "shipped"],
@@ -513,7 +513,7 @@ describe("HU-41: cambios manuales", () => {
   });
 });
 
-describe("HU-42: observar eventos reales", () => {
+describe("observar eventos reales", () => {
   it("ordena cambios simultáneos por id sin unir transiciones", async () => {
     current = {
       ...base,
@@ -546,24 +546,24 @@ describe("HU-42: observar eventos reales", () => {
     expect(entries[1]).toHaveTextContent("Cancelación por rechazo");
   });
   it.each(["list", "detail"])(
-    "actualiza %s con GET cada 10 segundos, pausa al perder foco y permite refresco manual",
+    "actualiza %s con GET cada 15 segundos, pausa al perder foco y permite refresco manual",
     async (kind) => {
       vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
       mount(kind === "list" ? "/admin/pedidos" : "/admin/pedidos/RM-000001");
       await screen.findByText(kind === "list" ? "Luis Gómez" : customer.email);
-      current = { ...base, status: "cancelled", status_label: "Cancelado" };
+      current = { ...base, status: "shipped", status_label: "Enviado" };
       rows = [current];
       const count = api.mock.calls.length;
       act(() => focusManager.setFocused(false));
       await act(async () => {
-        vi.advanceTimersByTime(20_000);
+        vi.advanceTimersByTime(30_000);
       });
       expect(api).toHaveBeenCalledTimes(count);
       act(() => focusManager.setFocused(true));
-      await screen.findByText(kind === "list" ? "Cancelado" : "Estado actual: Cancelado");
+      await screen.findByText(kind === "list" ? "Enviado" : "Estado actual: Enviado");
       const afterFocus = api.mock.calls.length;
       await act(async () => {
-        vi.advanceTimersByTime(10_000);
+        vi.advanceTimersByTime(15_000);
       });
       await waitFor(() => expect(api.mock.calls.length).toBeGreaterThan(afterFocus));
       fireEvent.click(
@@ -579,6 +579,19 @@ describe("HU-42: observar eventos reales", () => {
       ).toBe(true);
     },
   );
+  it("deja de consultar el detalle de un pedido cancelado", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
+    current = { ...base, status: "cancelled", status_label: "Cancelado" };
+    mount("/admin/pedidos/RM-000001");
+    await screen.findByText("Estado actual: Cancelado");
+    const count = api.mock.calls.length;
+    await act(async () => {
+      vi.advanceTimersByTime(60_000);
+    });
+    act(() => focusManager.setFocused(false));
+    act(() => focusManager.setFocused(true));
+    expect(api).toHaveBeenCalledTimes(count);
+  });
   it("los refrescos duplicados o contradictorios conservan el estado e historial del backend", async () => {
     mount("/admin/pedidos/RM-000001");
     await screen.findByText(customer.email);

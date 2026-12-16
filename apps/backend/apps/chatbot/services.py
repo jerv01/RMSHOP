@@ -44,7 +44,7 @@ class ReplyStatus:
     SENSITIVE_DATA = "sensitive_data"
 
 
-# --- Datos de tarjeta (AC-HU-54-5) -----------------------------------------------------------
+# --- Datos de tarjeta -----------------------------------------------------------
 
 # 13 a 19 dígitos, con espacios o guiones opcionales entre ellos.
 _CARD_CANDIDATE = re.compile(r"(?<!\d)(?:\d[ -]?){12,18}\d(?!\d)")
@@ -82,7 +82,7 @@ def mask_card_numbers(text: str) -> str:
     return text
 
 
-# --- Límite de uso (HU-51) -------------------------------------------------------------------
+# --- Límite de uso -------------------------------------------------------------------
 
 
 def current_period() -> date:
@@ -128,13 +128,13 @@ def reserve_message(*, user: User) -> date:
 
 
 def release_message(*, user: User, period: date) -> None:
-    """Devuelve el mensaje al cupo: una respuesta vacía o fallida no cuenta (AC-HU-51-4)."""
+    """Devuelve el mensaje al cupo: una respuesta vacía o fallida no cuenta."""
     ChatUsage.objects.filter(user=user, period_start=period, message_count__gt=0).update(
         message_count=F("message_count") - 1, updated_at=timezone.now()
     )
 
 
-# --- Conversación (HU-50, HU-52) -------------------------------------------------------------
+# --- Conversación -------------------------------------------------------------
 
 
 @dataclass
@@ -178,7 +178,7 @@ _PRICE = re.compile(r"\$\s*(\d{1,3}(?:[.,]\d{3})+|\d+)")
 
 
 def _cites_unknown_prices(text: str, context: tools.ToolContext) -> bool:
-    """AC-HU-52b-4: un precio que no salió de las herramientas delata un producto inventado.
+    """Un precio que no salió de las herramientas delata un producto inventado.
 
     Se aceptan los precios devueltos, sus múltiplos por cantidad, las tarifas de envío y los
     totales más envío.
@@ -287,13 +287,13 @@ def _run_conversation(
 def answer_message(*, user: User, message: str, history: list[dict]) -> dict:
     """Responde un mensaje del cliente autenticado y devuelve también su uso actualizado.
 
-    La conversación no se guarda en el servidor (AC-HU-50-5); solo se cuenta el uso. Los
+    La conversación no se guarda en el servidor; solo se cuenta el uso. Los
     cambios del carrito pedidos en la conversación se aplican solo si la respuesta es válida.
     """
     if not settings.GEMINI_API_KEY:
         raise ChatbotNotConfigured()
 
-    # AC-HU-54-5: con datos de tarjeta no se llama al modelo ni se descuenta el cupo.
+    # Con datos de tarjeta no se llama al modelo ni se descuenta el cupo.
     if contains_card_number(message):
         logger.info("chatbot: mensaje con datos de tarjeta bloqueado user_id=%s", user.pk)
         return _payload(

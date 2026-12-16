@@ -32,8 +32,8 @@ def _auth_client(user: User, role: str | None = None) -> APIClient:
 @pytest.fixture
 def customer(db) -> User:
     return User.objects.create(
-        clerk_user_id="user_hu31_customer",
-        email="customer_hu31@example.com",
+        clerk_user_id="user_customer",
+        email="customer_t31@example.com",
         first_name="Valeria",
         last_name="Gómez",
     )
@@ -42,8 +42,8 @@ def customer(db) -> User:
 @pytest.fixture
 def other_customer(db) -> User:
     return User.objects.create(
-        clerk_user_id="user_hu31_other",
-        email="other_hu31@example.com",
+        clerk_user_id="user_other",
+        email="other_t31@example.com",
         first_name="Carlos",
         last_name="Pérez",
     )
@@ -52,8 +52,8 @@ def other_customer(db) -> User:
 @pytest.fixture
 def admin_user(db) -> User:
     return User.objects.create(
-        clerk_user_id="user_hu31_admin",
-        email="admin_hu31@example.com",
+        clerk_user_id="user_admin",
+        email="admin_t31@example.com",
         first_name="Admin",
         last_name="RMShop",
     )
@@ -66,13 +66,13 @@ def catalog_variant(db) -> ProductVariant:
         defaults={"fee": Decimal("5000"), "is_active": True},
     )
     category, _ = Category.objects.get_or_create(
-        slug="camisetas-hu31",
-        defaults={"name": "Camisetas HU31"},
+        slug="camisetas-t31",
+        defaults={"name": "Camisetas T31"},
     )
     product = Product.objects.create(
-        name="Camiseta Oversize HU31",
-        slug="camiseta-oversize-hu31",
-        description="Camiseta para pruebas de aceptación HU-31",
+        name="Camiseta Oversize T31",
+        slug="camiseta-oversize-t31",
+        description="Camiseta para pruebas del historial de estados",
         price=Decimal("65000"),
         material="100% Algodón",
         category=category,
@@ -98,8 +98,8 @@ def _create_order_via_checkout(user: User, variant: ProductVariant) -> Order:
 
 
 @pytest.mark.django_db
-class TestHU31AC1HappyPathThreeChanges:
-    """AC-HU-31-1 (Camino feliz):
+class TestHappyPathThreeChanges:
+    """Camino feliz:
     Dado un pedido con 3 cambios de estado posteriores, cuando el cliente abre
     el historial, entonces ve los cambios registrados (tanto manuales como
     automáticos) en orden cronológico con fecha y hora.
@@ -218,8 +218,8 @@ class TestHU31AC1HappyPathThreeChanges:
 
 
 @pytest.mark.django_db
-class TestHU31AC2NewlyCreatedOrderInitialState:
-    """AC-HU-31-2 (Alternativo/Error):
+class TestNewlyCreatedOrderInitialState:
+    """Alternativo/Error:
     Dado un pedido recién creado, cuando se abre el historial, entonces muestra
     al menos su estado inicial con su fecha y hora de creación.
     """
@@ -249,8 +249,8 @@ class TestHU31AC2NewlyCreatedOrderInitialState:
 
 
 @pytest.mark.django_db
-class TestHU31AC3SimultaneousChangesCoherentOrdering:
-    """AC-HU-31-3 (Caso límite):
+class TestSimultaneousChangesCoherentOrdering:
+    """Caso límite:
     Dados dos cambios casi simultáneos, cuando se muestran, entonces conservan
     un orden coherente.
     """
@@ -300,7 +300,7 @@ class TestHU31AC3SimultaneousChangesCoherentOrdering:
 
 
 @pytest.mark.django_db
-class TestHU31RNFImmutabilityByCustomer:
+class TestRNFImmutabilityByCustomer:
     """RNF: El historial es inalterable por el cliente.
     Ningún método HTTP de escritura puede alterar, crear ni borrar registros.
     """
@@ -381,7 +381,7 @@ class TestHU31RNFImmutabilityByCustomer:
 
 
 @pytest.mark.django_db
-class TestHU31RNFSecurityAndPerformance:
+class TestRNFSecurityAndPerformance:
     """RNF Seguridad (aislamiento multi-tenant y autenticación)
     y rendimiento O(1) queries.
     """

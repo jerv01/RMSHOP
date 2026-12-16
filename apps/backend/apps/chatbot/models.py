@@ -3,9 +3,9 @@ from django.db import models
 
 
 class ChatUsage(models.Model):
-    """Contador de mensajes del chatbot por cliente y por día local (HU-51).
+    """Contador de mensajes del chatbot por cliente y por día local.
 
-    Solo guarda la cantidad de uso: nunca el contenido de los mensajes (AC-HU-51-5).
+    Solo guarda la cantidad de uso: nunca el contenido de los mensajes.
     """
 
     user = models.ForeignKey(

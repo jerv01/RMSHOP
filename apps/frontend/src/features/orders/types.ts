@@ -7,6 +7,11 @@ export type OrderStatusCode =
   | "delivered"
   | "cancelled";
 
+/** Estados finales: el servidor no permite ninguna transición desde ellos. */
+export function isFinalOrderStatus(status: OrderStatusCode | undefined): boolean {
+  return status === "cancelled" || status === "delivered";
+}
+
 export type PaymentMethodCode = "debit_card" | "pse";
 
 export type PaymentStatusCode =

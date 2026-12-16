@@ -19,6 +19,7 @@ const session = vi.hoisted(() => ({
 vi.mock("@clerk/react", () => ({
   useAuth: () => session,
   useClerk: () => ({ signOut: vi.fn() }),
+  useUser: () => ({ user: { publicMetadata: {} } }),
 }));
 
 const product: CatalogProduct = {
@@ -154,7 +155,7 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllGlobals());
 
-describe("HU-13: agregar variantes al carrito", () => {
+describe("agregar variantes al carrito", () => {
   it("envía la combinación exacta con cantidad 1 y token, muestra éxito y confirma el ítem mediante GET", async () => {
     const { client } = renderStore();
     await screen.findByRole("heading", { name: product.name });

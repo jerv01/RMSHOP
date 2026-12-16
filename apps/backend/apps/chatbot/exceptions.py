@@ -4,7 +4,7 @@ from apps.core.exceptions import ApiError, ServiceUnavailable
 
 
 class ChatLimitReached(ApiError):
-    """El cliente agotó su límite de mensajes del período (HU-51)."""
+    """El cliente agotó su límite de mensajes del período."""
 
     status_code = status.HTTP_429_TOO_MANY_REQUESTS
     default_code = "chat_limit_reached"
@@ -17,4 +17,4 @@ class ChatbotNotConfigured(ServiceUnavailable):
 
 
 class ChatbotTimeout(Exception):
-    """Se agotó el tiempo máximo de respuesta (NFR HU-52)."""
+    """Se agotó el tiempo máximo de respuesta."""

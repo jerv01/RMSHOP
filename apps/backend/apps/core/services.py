@@ -13,8 +13,8 @@ def is_database_healthy() -> bool:
 
 
 def run_scheduled_tasks() -> dict[str, int]:
-    """Tareas periódicas (cada minuto vía pg_cron): reservas vencidas, pedidos sin pago (HU-24)
-    y reintento de correos fallidos (HU-43 a HU-49)."""
+    """Tareas periódicas (cada minuto vía pg_cron): reservas vencidas, pedidos sin pago
+    y reintento de correos fallidos."""
     # Importación diferida: core es la app base y no debe depender de las demás al cargar.
     from apps.cart.services import release_expired_reservations
     from apps.notifications.services import retry_failed_notifications

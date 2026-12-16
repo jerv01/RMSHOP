@@ -1,4 +1,4 @@
-"""HU-53 y HU-53b: agregar, modificar y quitar productos del carrito desde el chat."""
+"""Agregar, modificar y quitar productos del carrito desde el chat."""
 
 from datetime import timedelta
 from unittest.mock import patch
@@ -28,12 +28,12 @@ def _post(api_client, message):
     return api_client.post(URL, {"message": message}, format="json", **AUTH).json()
 
 
-# --- HU-53: agregar ----------------------------------------------------------------------------
+# --- Agregar --------------------------------------------------------------------------------
 
 
 @pytest.mark.django_db
 def test_add_variant_with_stock(api_client, verify_token, fake_gemini, catalog, customer):
-    """AC-HU-53-1: aparece en el carrito con reserva de 15 minutos y se confirma."""
+    """Aparece en el carrito con reserva de 15 minutos y se confirma."""
     fake_gemini.queue(
         call_turn("add_to_cart", product="buzo", color="negro", size="M"),
         text_turn("Listo, agregué el Buzo Oversize RM negro M a tu carrito."),
@@ -61,7 +61,7 @@ def test_add_variant_with_stock(api_client, verify_token, fake_gemini, catalog, 
 
 @pytest.mark.django_db
 def test_sold_out_variant_is_not_added(api_client, verify_token, fake_gemini, catalog, customer):
-    """AC-HU-53-2: variante agotada: no se agrega y se informa."""
+    """Variante agotada: no se agrega y se informa."""
     fake_gemini.queue(
         call_turn("add_to_cart", product="buzo", color="negro", size="L"),
         text_turn("El buzo negro L está agotado."),
@@ -91,7 +91,7 @@ def test_more_than_available_is_not_added(api_client, verify_token, fake_gemini,
 def test_ambiguous_request_asks_before_adding(
     api_client, verify_token, fake_gemini, catalog, customer
 ):
-    """AC-HU-53-3: sin talla ni color se pregunta lo que falta y no se agrega."""
+    """Sin talla ni color se pregunta lo que falta y no se agrega."""
     fake_gemini.queue(
         call_turn("add_to_cart", product="buzo"),
         text_turn("¿En qué color y talla lo quieres?"),
@@ -111,7 +111,7 @@ def test_ambiguous_request_asks_before_adding(
 def test_invalid_final_answer_leaves_cart_untouched(
     api_client, verify_token, fake_gemini, catalog, customer, final_turn
 ):
-    """AC-HU-53-4: con respuesta vacía o fuera de contexto, el carrito no cambia."""
+    """Con respuesta vacía o fuera de contexto, el carrito no cambia."""
     fake_gemini.queue(
         call_turn("add_to_cart", product="buzo", color="negro", size="M"),
         text_turn(final_turn),
@@ -150,7 +150,7 @@ def test_failed_apply_reverts_and_informs(api_client, verify_token, fake_gemini,
 
 @pytest.mark.django_db
 def test_only_the_session_cart_is_changed(api_client, verify_token, fake_gemini, catalog, customer):
-    """AC-HU-53-5: solo cambia el carrito del cliente con sesión."""
+    """Solo cambia el carrito del cliente con sesión."""
     others_before = {
         (item.cart.user_id, item.variant_id, item.quantity)
         for item in CartItem.objects.exclude(cart__user=customer)
@@ -186,12 +186,12 @@ def test_repeated_call_adds_only_what_was_asked(
     assert _items(customer) == {(catalog["negro_m"].id, 1)}
 
 
-# --- HU-53b: modificar y quitar ----------------------------------------------------------------
+# --- Modificar y quitar ----------------------------------------------------------------------
 
 
 @pytest.mark.django_db
 def test_change_quantity(api_client, verify_token, fake_gemini, catalog, customer):
-    """AC-HU-53b-1: se actualiza la cantidad y se confirma."""
+    """Se actualiza la cantidad y se confirma."""
     put_in_cart(customer, catalog["blanca_s"])
     fake_gemini.queue(
         call_turn("update_cart_item", product="camisetas", quantity=2),
@@ -209,7 +209,7 @@ def test_change_quantity(api_client, verify_token, fake_gemini, catalog, custome
 def test_quantity_above_stock_reports_the_maximum(
     api_client, verify_token, fake_gemini, catalog, customer
 ):
-    """AC-HU-53b-2: no se aplica y se informa el máximo."""
+    """No se aplica y se informa el máximo."""
     put_in_cart(customer, catalog["blanca_s"])
     fake_gemini.queue(
         call_turn("update_cart_item", product="camiseta", quantity=9),
@@ -225,7 +225,7 @@ def test_quantity_above_stock_reports_the_maximum(
 
 @pytest.mark.django_db
 def test_ambiguous_item_asks_which(api_client, verify_token, fake_gemini, catalog, customer):
-    """AC-HU-53b-3: con ítems similares, se pregunta cuál."""
+    """Con ítems similares, se pregunta cuál."""
     negra_m = ProductVariant.objects.create(
         product=catalog["camiseta"], color="Negro", size="M", stock_quantity=4
     )
@@ -264,7 +264,7 @@ def test_remove_item_releases_its_reservation(
 def test_failed_answer_does_not_change_quantities(
     api_client, verify_token, fake_gemini, catalog, customer
 ):
-    """AC-HU-53b-4: interpretación vacía: el carrito no cambia."""
+    """Interpretación vacía: el carrito no cambia."""
     put_in_cart(customer, catalog["blanca_s"])
     fake_gemini.queue(call_turn("update_cart_item", product="camiseta", quantity=3), text_turn(""))
 
@@ -278,7 +278,7 @@ def test_failed_answer_does_not_change_quantities(
 def test_cannot_touch_items_of_another_customer(
     api_client, verify_token, fake_gemini, catalog, customer
 ):
-    """AC-HU-53b-5: el ítem gris M de otro cliente no se puede quitar desde este chat."""
+    """El ítem gris M de otro cliente no se puede quitar desde este chat."""
     fake_gemini.queue(call_turn("remove_cart_item", product="buzo gris"), text_turn("No lo veo."))
 
     _post(api_client, "Quita el buzo gris")

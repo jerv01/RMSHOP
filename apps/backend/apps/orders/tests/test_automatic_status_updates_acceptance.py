@@ -1,4 +1,4 @@
-"""Pruebas de aceptación para HU-42: Actualización automática de estados por eventos del sistema."""
+"""Actualización automática de estados por eventos del sistema."""
 
 import hashlib
 import hmac
@@ -22,12 +22,12 @@ from apps.users.clerk import ClerkClaims
 from apps.users.models import User
 
 MP_BASE_URL = "https://api.mercadopago.test"
-WEBHOOK_SECRET = "hu42-test-webhook-secret"
-CRON_SECRET = "hu42-test-cron-secret"
+WEBHOOK_SECRET = "t42-test-webhook-secret"
+CRON_SECRET = "t42-test-cron-secret"
 
 
 def build_mp_order(
-    order_id: str = "ORD01HU42",
+    order_id: str = "ORD01T42",
     status: str = "processed",
     status_detail: str = "accredited",
     payment_id: str | None = None,
@@ -56,7 +56,7 @@ def build_mp_order(
 
 def build_mp_signature(
     data_id: str,
-    request_id: str = "req-hu42-1",
+    request_id: str = "req-t42-1",
     ts: int | None = None,
     secret: str = WEBHOOK_SECRET,
 ) -> str:
@@ -73,7 +73,7 @@ def build_mp_signature(
 def post_mp_webhook(
     client: APIClient,
     mp_order_id: str,
-    request_id: str = "req-hu42-1",
+    request_id: str = "req-t42-1",
 ):
     sig = build_mp_signature(data_id=mp_order_id, request_id=request_id)
     url = f"/api/v1/webhooks/payments/mercadopago?data.id={mp_order_id}&type=order"
@@ -88,7 +88,7 @@ def post_mp_webhook(
 
 @pytest.fixture
 def mp_env(settings):
-    settings.MERCADOPAGO_ACCESS_TOKEN = "TEST-HU42-TOKEN"
+    settings.MERCADOPAGO_ACCESS_TOKEN = "TEST-T42-TOKEN"
     settings.MERCADOPAGO_API_BASE_URL = MP_BASE_URL
     settings.MERCADOPAGO_TIMEOUT_SECONDS = 1
     settings.MERCADOPAGO_WEBHOOK_SECRET = WEBHOOK_SECRET
@@ -100,8 +100,8 @@ def mp_env(settings):
 @pytest.fixture
 def customer_user(db):
     return User.objects.create(
-        clerk_user_id="user_hu42_customer",
-        email="cliente.hu42@rmshop.test",
+        clerk_user_id="user_customer",
+        email="cliente.t42@rmshop.test",
         first_name="Valeria",
         last_name="Gómez",
     )
@@ -110,8 +110,8 @@ def customer_user(db):
 @pytest.fixture
 def admin_user(db):
     return User.objects.create(
-        clerk_user_id="user_hu42_admin",
-        email="admin.hu42@rmshop.test",
+        clerk_user_id="user_admin",
+        email="admin.t42@rmshop.test",
         first_name="Carlos",
         last_name="Admin",
     )
@@ -147,12 +147,12 @@ def customer_client(customer_user):
 
 @pytest.fixture
 def variant(db):
-    category = Category.objects.create(name="Camisetas HU42", slug="camisetas-hu42")
+    category = Category.objects.create(name="Camisetas T42", slug="camisetas-t42")
     product = Product.objects.create(
         category=category,
-        name="Camiseta Oversize HU42",
-        slug="camiseta-oversize-hu42",
-        description="Camiseta para pruebas de actualización automática HU-42",
+        name="Camiseta Oversize T42",
+        slug="camiseta-oversize-t42",
+        description="Camiseta para pruebas de actualización automática",
         price=Decimal("70000"),
         material="Algodón",
     )
@@ -167,8 +167,8 @@ def variant(db):
 def create_pending_order_with_payment(
     user: User,
     variant: ProductVariant,
-    order_number: str = "RM-HU42-0001",
-    mp_order_id: str = "ORD01HU42",
+    order_number: str = "RM-T42-0001",
+    mp_order_id: str = "ORD01T42",
     quantity: int = 3,
     expires_delta: timedelta = timedelta(minutes=30),
 ) -> tuple[Order, Payment]:
@@ -222,9 +222,9 @@ def create_pending_order_with_payment(
 
 
 @pytest.mark.django_db
-class TestHU42HappyPathAndAutomaticEvents:
+class TestHappyPathAndAutomaticEvents:
     """
-    AC-HU-42-1 y validación de los 4 eventos automáticos del sistema (HU-22, HU-23, HU-24, HU-32)
+    Camino feliz y validación de los 4 eventos automáticos del sistema
     con reflejo inmediato en el panel administrativo sin intervención manual.
     """
 
@@ -236,14 +236,14 @@ class TestHU42HappyPathAndAutomaticEvents:
         admin_client,
     ):
         """
-        AC-HU-42-1: Dado un pedido en PENDING_PAYMENT, cuando llega el evento de pago
+        Dado un pedido en PENDING_PAYMENT, cuando llega el evento de pago
         aprobado en MercadoPago, cambia automáticamente a PAYMENT_APPROVED en < 30s y
         el administrador lo ve en lista y detalle con origen 'Sistema'.
         """
         order, payment = create_pending_order_with_payment(
             user=customer_user,
             variant=variant,
-            order_number="RM-HU42-AC1",
+            order_number="RM-T42-AC1",
             mp_order_id="ORD01AC1",
         )
         mp_env.get("/v1/orders/ORD01AC1").mock(
@@ -308,13 +308,13 @@ class TestHU42HappyPathAndAutomaticEvents:
         admin_client,
     ):
         """
-        Evento HU-23: Cuando el webhook reporta pago rechazado ('failed'), pasa a
+        Evento de pago rechazado: cuando el webhook reporta pago rechazado ('failed'), pasa a
         PAYMENT_REJECTED -> CANCELLED, reintegra el stock y se ve en admin como 'Sistema'.
         """
         order, payment = create_pending_order_with_payment(
             user=customer_user,
             variant=variant,
-            order_number="RM-HU42-REJECT",
+            order_number="RM-T42-REJECT",
             mp_order_id="ORD01REJECT",
             quantity=3,
         )
@@ -363,13 +363,13 @@ class TestHU42HappyPathAndAutomaticEvents:
         admin_client,
     ):
         """
-        Evento HU-24: Al vencer la ventana de 30 minutos y ejecutarse las tareas programadas,
+        Vencimiento: al vencer la ventana de 30 minutos y ejecutarse las tareas programadas,
         el pedido pasa automáticamente a CANCELLED, devuelve stock y marca origen 'Sistema'.
         """
         order, payment = create_pending_order_with_payment(
             user=customer_user,
             variant=variant,
-            order_number="RM-HU42-EXPIRED",
+            order_number="RM-T42-EXPIRED",
             mp_order_id="ORD01EXPIRED",
             quantity=2,
             expires_delta=timedelta(minutes=-31),
@@ -421,13 +421,13 @@ class TestHU42HappyPathAndAutomaticEvents:
         admin_client,
     ):
         """
-        Evento HU-32: Al cancelar el cliente antes del pago, el estado pasa a CANCELLED
+        Cancelación del cliente: si cancela antes del pago, el estado pasa a CANCELLED
         sin intervención del administrador y el detalle refleja origen 'Cliente'.
         """
         order, _ = create_pending_order_with_payment(
             user=customer_user,
             variant=variant,
-            order_number="RM-HU42-CUSTCANCEL",
+            order_number="RM-T42-CUSTCANCEL",
             mp_order_id="ORD01CUSTCANCEL",
             quantity=4,
         )
@@ -456,9 +456,9 @@ class TestHU42HappyPathAndAutomaticEvents:
 
 
 @pytest.mark.django_db
-class TestHU42DuplicateEventsIdempotency:
+class TestDuplicateEventsIdempotency:
     """
-    AC-HU-42-2 (Alternativo/Error - Evento duplicado):
+    Alternativo/Error - Evento duplicado:
     Evita duplicar cambios en el historial o movimientos de stock y mantiene el estado.
     """
 
@@ -472,7 +472,7 @@ class TestHU42DuplicateEventsIdempotency:
         order, payment = create_pending_order_with_payment(
             user=customer_user,
             variant=variant,
-            order_number="RM-HU42-DUP-APP",
+            order_number="RM-T42-DUP-APP",
             mp_order_id="ORD01DUPAPP",
             quantity=2,
         )
@@ -545,7 +545,7 @@ class TestHU42DuplicateEventsIdempotency:
         order, payment = create_pending_order_with_payment(
             user=customer_user,
             variant=variant,
-            order_number="RM-HU42-DUP-REJ",
+            order_number="RM-T42-DUP-REJ",
             mp_order_id="ORD01DUPREJ",
             quantity=3,
         )
@@ -587,7 +587,7 @@ class TestHU42DuplicateEventsIdempotency:
         order, _ = create_pending_order_with_payment(
             user=customer_user,
             variant=variant,
-            order_number="RM-HU42-DUP-EXP",
+            order_number="RM-T42-DUP-EXP",
             mp_order_id="ORD01DUPEXP",
             quantity=3,
             expires_delta=timedelta(minutes=-35),
@@ -620,9 +620,9 @@ class TestHU42DuplicateEventsIdempotency:
 
 
 @pytest.mark.django_db
-class TestHU42ContradictoryEvents:
+class TestContradictoryEvents:
     """
-    AC-HU-42-3 (Caso límite - Evento contradictorio):
+    Caso límite - Evento contradictorio:
     No aplica transiciones incompatibles y registra alerta (needs_review + WARNING).
     """
 
@@ -636,7 +636,7 @@ class TestHU42ContradictoryEvents:
         order, payment = create_pending_order_with_payment(
             user=customer_user,
             variant=variant,
-            order_number="RM-HU42-LATE-APP",
+            order_number="RM-T42-LATE-APP",
             mp_order_id="ORD01LATEAPP",
             quantity=2,
             expires_delta=timedelta(minutes=-40),
@@ -702,7 +702,7 @@ class TestHU42ContradictoryEvents:
         order, payment = create_pending_order_with_payment(
             user=customer_user,
             variant=variant,
-            order_number="RM-HU42-CONTRA-REJ",
+            order_number="RM-T42-CONTRA-REJ",
             mp_order_id="ORD01CONTRAREJ",
             quantity=3,
         )

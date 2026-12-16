@@ -24,7 +24,7 @@ CANONICAL_SLUG_ORDER = (
 
 
 class PublicLegalDocumentView(APIView):
-    """Consulta pública de documentos legales vigentes (HU-55, HU-56, HU-57, HU-58)."""
+    """Consulta pública de documentos legales vigentes."""
 
     authentication_classes: list = []
     permission_classes = [AllowAny]
@@ -86,7 +86,7 @@ class AdminLegalDocumentUpdateView(APIView):
 
 
 class AdminPostSaleContactUpdateView(APIView):
-    """Actualiza el número y mensaje prellenado de WhatsApp de postventa (HU-58)."""
+    """Actualiza el número y mensaje prellenado de WhatsApp de postventa."""
 
     permission_classes = [IsRMAdmin]
 

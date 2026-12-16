@@ -12,7 +12,7 @@ export function SignUpPage() {
           Regístrate para comprar, guardar tu carrito y recibir atención en el Valle del Cauca.
         </p>
       </div>
-      {/* Clerk pide el código del correo antes de abrir la sesión (HU-7/HU-8). Al verificarlo,
+      {/* Clerk pide el código del correo antes de abrir la sesión. Al verificarlo,
           el cliente vuelve a donde estaba (`redirect_url`) o, si no hay, al inicio. */}
       <SignUp routing="path" path="/registro" signInUrl="/ingresar" fallbackRedirectUrl="/" />
       <p className="mt-6 max-w-sm text-center text-xs text-muted">

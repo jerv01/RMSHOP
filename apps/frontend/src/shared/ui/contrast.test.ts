@@ -25,7 +25,7 @@ function contrast(a: string, b: string): number {
   return (values[0] + 0.05) / (values[1] + 0.05);
 }
 
-describe("HU-62: contraste WCAG calculado sobre los colores de producción", () => {
+describe("contraste WCAG calculado sobre los colores de producción", () => {
   const combinations = [
     ...["background", "surface", "surface-alt"].flatMap((background) =>
       ["foreground", "muted", "accent-sale", "accent-success", "accent-warning"].map(

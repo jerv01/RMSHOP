@@ -4,7 +4,7 @@ from django.db import models
 class NotificationLog(models.Model):
     """Registro de cada correo transaccional: evita duplicados y permite reintentar los fallidos.
 
-    Los correos de cuenta (HU-43) son únicos por (usuario, evento); los de pedido (HU-46 a HU-49)
+    Los correos de cuenta son únicos por (usuario, evento); los de pedido
     son únicos por (pedido, evento), así un cambio de estado genera a lo sumo un correo
     (docs/arquitectura.md, sección 7.3). Nunca guarda el contenido del correo.
     """

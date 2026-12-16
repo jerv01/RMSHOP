@@ -1,4 +1,4 @@
-"""Pruebas de aceptación HU-6 (visualización de oferta) y HU-7 (gestión de `on_sale`)."""
+"""Pruebas de aceptación de ofertas: visualización pública y gestión de `on_sale`."""
 
 from decimal import Decimal
 
@@ -16,8 +16,8 @@ ADMIN_URL = "/api/v1/admin/products"
 
 @pytest.fixture
 def admin_client(api_client):
-    user = User.objects.create(clerk_user_id="admin_hu7", email="admin-hu7@rmshop.co")
-    claims = ClerkClaims(sub="admin_hu7", email="admin-hu7@rmshop.co", role="admin")
+    user = User.objects.create(clerk_user_id="admin_t7", email="admin-t7@rmshop.co")
+    claims = ClerkClaims(sub="admin_t7", email="admin-t7@rmshop.co", role="admin")
     api_client.force_authenticate(user=user, token=claims)
     return api_client
 
@@ -154,7 +154,7 @@ def test_update_product_allows_inconsistent_prices_when_offer_is_off(category):
 
 
 # ---------------------------------------------------------------------------
-# HU-7: API administrativa
+# API administrativa
 # ---------------------------------------------------------------------------
 
 
@@ -177,7 +177,7 @@ def test_admin_create_product_exposes_on_sale_false_by_default(admin_client, cat
 
 
 @pytest.mark.django_db
-def test_ac_hu_7_1_admin_activates_offer(admin_client, category):
+def test_admin_activates_offer(admin_client, category):
     product = _product(category, previous_price="90000")
 
     response = admin_client.patch(
@@ -191,7 +191,7 @@ def test_ac_hu_7_1_admin_activates_offer(admin_client, category):
 
 
 @pytest.mark.django_db
-def test_ac_hu_7_2_admin_deactivates_offer_keeping_previous_price(admin_client, category):
+def test_admin_deactivates_offer_keeping_previous_price(admin_client, category):
     product = _product(category, previous_price="90000", on_sale=True)
 
     response = admin_client.patch(
@@ -209,7 +209,7 @@ def test_ac_hu_7_2_admin_deactivates_offer_keeping_previous_price(admin_client, 
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("previous_price", [None, 75000, 60000])
-def test_ac_hu_7_3_admin_cannot_activate_offer_with_invalid_previous_price(
+def test_admin_cannot_activate_offer_with_invalid_previous_price(
     admin_client, category, previous_price
 ):
     product = _product(category, previous_price="90000")
@@ -242,12 +242,12 @@ def test_admin_can_clear_previous_price_with_null(admin_client, category):
 
 
 # ---------------------------------------------------------------------------
-# HU-6: catálogo público
+# Catálogo público
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.django_db
-def test_ac_hu_6_1_public_shows_previous_price_when_offer_active(api_client, category):
+def test_public_shows_previous_price_when_offer_active(api_client, category):
     product = _product(category, previous_price="90000", on_sale=True, published=True)
 
     listing = api_client.get("/api/v1/products").json()
@@ -260,7 +260,7 @@ def test_ac_hu_6_1_public_shows_previous_price_when_offer_active(api_client, cat
 
 
 @pytest.mark.django_db
-def test_ac_hu_6_2_public_hides_previous_price_when_offer_inactive(api_client, category):
+def test_public_hides_previous_price_when_offer_inactive(api_client, category):
     product = _product(category, previous_price="90000", on_sale=False, published=True)
 
     listing = api_client.get("/api/v1/products").json()
@@ -274,7 +274,7 @@ def test_ac_hu_6_2_public_hides_previous_price_when_offer_inactive(api_client, c
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("previous_price", [None, "75000", "60000"])
-def test_ac_hu_6_3_public_hides_inconsistent_offer(api_client, category, previous_price):
+def test_public_hides_inconsistent_offer(api_client, category, previous_price):
     product = _product(category, published=True)
     # Datos inconsistentes forzados directamente en BD (sin pasar por el servicio).
     Product.objects.filter(pk=product.pk).update(

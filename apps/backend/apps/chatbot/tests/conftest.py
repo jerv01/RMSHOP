@@ -16,7 +16,7 @@ URL = "/api/v1/chat/messages"
 USAGE_URL = "/api/v1/chat/usage"
 AUTH = {"HTTP_AUTHORIZATION": "Bearer token-simulado"}
 
-# Datos personales que nunca deben llegar al modelo (AC-HU-52-5).
+# Datos personales que nunca deben llegar al modelo.
 PRIVATE_EMAIL = "valeria.privada@example.com"
 PRIVATE_FIRST_NAME = "Valeriaprivada"
 PRIVATE_LAST_NAME = "Apellidosecreto"

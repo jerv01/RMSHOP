@@ -154,7 +154,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-describe("HU-29 listado y acceso", () => {
+describe("listado y acceso", () => {
   it("muestra número, fecha local, COP, estado, enlace y respeta el orden completo del servidor", async () => {
     orders = Array.from({ length: 120 }, (_, i) => ({
       ...order,
@@ -218,7 +218,7 @@ describe("HU-29 listado y acceso", () => {
   });
 });
 
-describe("HU-30 estado real y HU-31 historial", () => {
+describe("estado real historial", () => {
   it.each(states)("presenta %s como texto en lista y detalle", async (status, label) => {
     order = buildOrder({ status, status_label: label, can_cancel: status === "pending_payment" });
     orders = [{ ...order, created_at: order.created_at! }];
@@ -385,7 +385,7 @@ describe("HU-30 estado real y HU-31 historial", () => {
   });
 });
 
-describe("HU-32 cancelación", () => {
+describe("cancelación", () => {
   it("oculta el botón cuando can_cancel es falso aunque esté pendiente", async () => {
     order.can_cancel = false;
     mount();

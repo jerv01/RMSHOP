@@ -1,4 +1,4 @@
-"""AC-HU-50-4 y AC-HU-52-4: respuestas fuera de tema, vacías o con error."""
+"""Respuestas fuera de tema, vacías o con error."""
 
 import pytest
 
@@ -63,7 +63,7 @@ def test_system_prompt_restricts_scope():
 def test_empty_or_failed_answer_is_fallback_and_not_counted(
     api_client, verify_token, fake_gemini, turn
 ):
-    """AC-HU-50-4 y AC-HU-51-4: se informa que no puede responder y no se descuenta."""
+    """Se informa que no puede responder y no se descuenta."""
     fake_gemini.queue(turn)
 
     response = api_client.post(URL, {"message": "Hola"}, format="json", **AUTH)
@@ -120,7 +120,7 @@ def test_invalid_input_is_rejected_without_calling_model(
 
 @pytest.mark.django_db
 def test_whole_answer_shares_one_time_budget(api_client, verify_token, fake_gemini, catalog):
-    """NFR: la respuesta completa, con rondas de herramientas, cabe en 10 segundos."""
+    """La respuesta completa, con rondas de herramientas, cabe en 10 segundos."""
     fake_gemini.queue(call_turn("search_products", query="buzo"), text_turn("Hay buzos."))
 
     api_client.post(URL, {"message": "buzos"}, format="json", **AUTH)

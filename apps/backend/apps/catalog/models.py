@@ -35,7 +35,7 @@ class Product(models.Model):
     )
     on_sale = models.BooleanField(
         default=False,
-        help_text="Controla manualmente si la prenda se muestra en oferta (HU-6, HU-7).",
+        help_text="Controla manualmente si la prenda se muestra en oferta.",
     )
     material = models.CharField(max_length=120)
     category = models.ForeignKey(
@@ -62,7 +62,7 @@ class Product(models.Model):
 
     @property
     def has_active_offer(self) -> bool:
-        """Oferta visible: bandera activa y precio anterior mayor al vigente (HU-6)."""
+        """Oferta visible: bandera activa y precio anterior mayor al vigente."""
         return (
             self.on_sale
             and self.previous_price is not None

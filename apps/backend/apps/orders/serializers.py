@@ -7,7 +7,7 @@ from apps.users.models import User
 
 
 class CheckoutInputSerializer(serializers.Serializer):
-    """Datos de envío validados antes de crear el pedido (HU-25)."""
+    """Datos de envío validados antes de crear el pedido."""
 
     municipality = serializers.CharField(
         max_length=100,
@@ -80,7 +80,7 @@ class OrderStatusHistorySerializer(serializers.ModelSerializer):
 
 
 class AdminOrderStatusHistorySerializer(OrderStatusHistorySerializer):
-    """Entrada del historial con origen legible para el panel de administración (HU-42)."""
+    """Entrada del historial con origen legible para el panel de administración."""
 
     origin = serializers.SerializerMethodField()
 
@@ -100,7 +100,7 @@ class AdminOrderStatusHistorySerializer(OrderStatusHistorySerializer):
 
 
 class OrderSerializer(serializers.ModelSerializer):
-    """Detalle del pedido. `status_label` muestra el estado en texto, no solo con color (HU-21)."""
+    """Detalle del pedido. `status_label` muestra el estado en texto, no solo con color."""
 
     status_label = serializers.CharField(source="get_status_display", read_only=True)
     can_cancel = serializers.SerializerMethodField()
@@ -134,7 +134,7 @@ class OrderSerializer(serializers.ModelSerializer):
 
 
 class OrderCancelInputSerializer(serializers.Serializer):
-    """Datos opcionales de confirmación para cancelar un pedido antes del pago (HU-32)."""
+    """Datos opcionales de confirmación para cancelar un pedido antes del pago."""
 
     confirmed = serializers.BooleanField(required=False, default=True)
     note = serializers.CharField(required=False, allow_blank=True, max_length=255, default="")
@@ -185,7 +185,7 @@ class AdminOrderListResponseSerializer(serializers.Serializer):
 
 
 class AdminOrderDetailSerializer(serializers.ModelSerializer):
-    """Detalle completo de un pedido para el panel de administración (HU-40)."""
+    """Detalle completo de un pedido para el panel de administración."""
 
     customer = AdminOrderCustomerSerializer(source="user", read_only=True)
     status_label = serializers.CharField(source="get_status_display", read_only=True)
@@ -216,7 +216,7 @@ class AdminOrderDetailSerializer(serializers.ModelSerializer):
 
 
 class AdminOrderStatusUpdateInputSerializer(serializers.Serializer):
-    """Datos de entrada para actualizar manualmente el estado de un pedido (HU-41)."""
+    """Datos de entrada para actualizar manualmente el estado de un pedido."""
 
     status = serializers.ChoiceField(
         choices=[(s.value, s.label) for s in MANUAL_ADMIN_STATUSES],

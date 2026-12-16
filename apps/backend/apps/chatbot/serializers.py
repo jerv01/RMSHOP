@@ -52,7 +52,7 @@ class ChatProductSerializer(serializers.Serializer):
 
 
 class ChatCartActionSerializer(serializers.Serializer):
-    """Cambio del carrito ya aplicado, con datos reales del catálogo (HU-53, HU-53b, HU-54)."""
+    """Cambio del carrito ya aplicado, con datos reales del catálogo."""
 
     type = serializers.ChoiceField(choices=["add", "update", "remove", "re_reserve"])
     product_name = serializers.CharField()

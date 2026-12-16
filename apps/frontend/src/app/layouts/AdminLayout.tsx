@@ -13,6 +13,13 @@ const links = [
   { to: "/admin/legal", label: "Legales" },
 ];
 
+const navLinkClass = ({ isActive }: { isActive: boolean }) =>
+  `inline-flex min-h-11 items-center rounded-[2px] border px-3.5 py-2 text-sm font-semibold transition-colors ${
+    isActive
+      ? "border-primary bg-primary text-primary-foreground"
+      : "border-transparent text-foreground hover:bg-surface-alt"
+  }`;
+
 export function AdminLayout() {
   const { userId, sessionId } = useAuth();
   const { user } = useUser();
@@ -20,10 +27,18 @@ export function AdminLayout() {
 
   return (
     <ProductSessionProvider key={userId ?? "anonymous"}>
-      <div className="admin-shell min-h-screen bg-background text-foreground">
+      <div className="admin-shell flex min-h-screen flex-col overflow-x-hidden bg-background text-foreground">
         <a href="#contenido-admin" className="skip-link">
           Saltar al contenido
         </a>
+        <div
+          role="region"
+          aria-label="Zona de administración"
+          className="bg-primary px-4 py-2 text-center text-xs font-semibold uppercase tracking-wider text-primary-foreground"
+        >
+          Panel de administración · Solo personal autorizado
+        </div>
+
         <header className="border-b border-border bg-background">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-3 sm:px-6">
             <div className="flex flex-wrap items-center gap-6">
@@ -33,49 +48,44 @@ export function AdminLayout() {
               >
                 <BrandLogo subtitle="Panel de administración" />
               </Link>
-              {isAdmin && (
-                <nav aria-label="Panel de administración">
-                  <ul className="flex flex-wrap items-center gap-2 text-sm">
-                    {links.map((link) => (
-                      <li key={link.to}>
-                        <NavLink
-                          to={link.to}
-                          className={({ isActive }) =>
-                            `inline-flex min-h-11 items-center rounded-[2px] border px-3.5 py-2 font-medium transition-colors ${
-                              isActive
-                                ? "border-primary bg-primary text-primary-foreground"
-                                : "border-transparent text-foreground hover:bg-surface-alt"
-                            }`
-                          }
-                        >
-                          {link.label}
-                        </NavLink>
-                      </li>
+              <nav aria-label="Navegación principal">
+                <div className="flex flex-wrap items-center gap-2">
+                  <NavLink to="/" end className={navLinkClass}>
+                    Catálogo
+                  </NavLink>
+                  {isAdmin &&
+                    links.map((link) => (
+                      <NavLink key={link.to} to={link.to} className={navLinkClass}>
+                        {link.label}
+                      </NavLink>
                     ))}
-                  </ul>
-                </nav>
-              )}
+                </div>
+              </nav>
             </div>
-            <div className="flex flex-wrap items-center gap-3">
-              <Link
-                to="/"
-                className="inline-flex min-h-11 items-center px-2 text-sm font-medium text-foreground underline underline-offset-4 hover:text-muted"
-              >
-                Ver tienda
-              </Link>
-              {isAdmin && <SessionControls />}
+            <div className="ml-auto flex flex-wrap items-center gap-2">
+              {isAdmin && <SessionControls showOrders={false} />}
             </div>
           </div>
         </header>
+
         <main
           id="contenido-admin"
           tabIndex={-1}
-          className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10"
+          className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8"
         >
           <OrderSessionProvider>
             <Outlet key={`${userId}:${sessionId}:${isAdmin}`} />
           </OrderSessionProvider>
         </main>
+
+        <footer className="border-t border-border bg-surface-alt">
+          <div className="mx-auto max-w-6xl space-y-1 px-4 py-6 sm:px-6">
+            <p className="text-xs font-semibold uppercase tracking-wider text-foreground">
+              RM Shop · Valle del Cauca
+            </p>
+            <p className="text-xs text-muted">Panel de administración</p>
+          </div>
+        </footer>
       </div>
     </ProductSessionProvider>
   );

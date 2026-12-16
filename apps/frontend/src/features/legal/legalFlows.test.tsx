@@ -19,6 +19,7 @@ const authState = vi.hoisted(() => ({
 vi.mock("@clerk/react", () => ({
   useAuth: () => authState,
   useClerk: () => ({ signOut: vi.fn() }),
+  useUser: () => ({ user: { publicMetadata: {} } }),
 }));
 
 vi.mock("@mercadopago/sdk-react", () => ({
@@ -100,8 +101,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("HU-55, HU-56, HU-57 y HU-58: páginas legales y postventa", () => {
-  it("muestra Política de Tratamiento de Datos sin WhatsApp (HU-55, AC-HU-58-3)", async () => {
+describe("páginas legales y postventa", () => {
+  it("muestra Política de Tratamiento de Datos sin WhatsApp", async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse(DOCUMENTS["datos-personales"]));
 
     renderWithRouter(
@@ -124,7 +125,7 @@ describe("HU-55, HU-56, HU-57 y HU-58: páginas legales y postventa", () => {
     { path: "/terminos", slug: "terminos" as const, heading: "Términos y Condiciones" },
     { path: "/garantias", slug: "garantias" as const, heading: "Política de Garantías" },
   ])(
-    "muestra $heading con enlace 1 clic a WhatsApp y número visible de respaldo (HU-56, HU-57, HU-58)",
+    "muestra $heading con enlace 1 clic a WhatsApp y número visible de respaldo",
     async ({ path, slug, heading }) => {
       fetchMock.mockResolvedValueOnce(jsonResponse(DOCUMENTS[slug]));
 
@@ -172,7 +173,7 @@ describe("HU-55, HU-56, HU-57 y HU-58: páginas legales y postventa", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
-  it("muestra los 3 enlaces legales en el footer global sin contacto de WhatsApp (AC-HU-58-3)", () => {
+  it("muestra los 3 enlaces legales en el footer global sin contacto de WhatsApp", () => {
     renderWithRouter(
       <Routes>
         <Route element={<StoreLayout />}>
@@ -200,7 +201,7 @@ describe("HU-55, HU-56, HU-57 y HU-58: páginas legales y postventa", () => {
     expect(within(footer).queryByText(/WhatsApp/i)).not.toBeInTheDocument();
   });
 
-  it("muestra acceso a Términos y Condiciones desde el checkout sin bloquear la compra (AC-HU-56-3)", async () => {
+  it("muestra acceso a Términos y Condiciones desde el checkout sin bloquear la compra", async () => {
     authState.isSignedIn = true;
     authState.userId = "customer-1";
     authState.getToken.mockResolvedValue("customer-token");
@@ -329,7 +330,7 @@ describe("HU-55, HU-56, HU-57 y HU-58: páginas legales y postventa", () => {
     });
   });
 
-  it("HU-63: vincula los errores simultáneos de título y contenido sin guardar", async () => {
+  it("vincula los errores simultáneos de título y contenido sin guardar", async () => {
     authState.isSignedIn = true;
     authState.userId = "admin-1";
     fetchMock.mockResolvedValue(

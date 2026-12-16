@@ -1,0 +1,74 @@
+# Blueprint de Render para la API de RM Shop (Render > New > Blueprint).
+# Las variables con `sync: false` se llenan en el panel la primera vez; nunca van en git.
+services:
+  - type: web
+    name: rmshop-backend
+    runtime: docker
+    plan: free
+    dockerfilePath: ./apps/backend/Dockerfile
+    dockerContext: ./apps/backend
+    # Solo redespliega cuando cambia el backend.
+    buildFilter:
+      paths:
+        - apps/backend/**
+    healthCheckPath: /api/v1/health
+    # Despliega solo cuando el CI de GitHub pasa.
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_DEBUG
+        value: "False"
+      # <servicio>.onrender.com se agrega solo (RENDER_EXTERNAL_HOSTNAME).
+      - key: DJANGO_ALLOWED_HOSTS
+        value: ""
+      # Supabase > Connect > Session pooler (puerto 5432) + ?sslmode=require
+      - key: DATABASE_URL
+        sync: false
+      # https://<proyecto>.vercel.app (sin barra final)
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      - key: CSRF_TRUSTED_ORIGINS
+        sync: false
+      - key: FRONTEND_BASE_URL
+        sync: false
+      # Clerk (instancia de desarrollo: sin dominio propio no hay instancia de producción)
+      - key: CLERK_SECRET_KEY
+        sync: false
+      - key: CLERK_WEBHOOK_SECRET
+        sync: false
+      - key: CLERK_AUTHORIZED_PARTIES
+        sync: false
+      # MercadoPago
+      - key: MERCADOPAGO_ACCESS_TOKEN
+        sync: false
+      - key: MERCADOPAGO_WEBHOOK_SECRET
+        sync: false
+      - key: MERCADOPAGO_CALLBACK_BASE_URL
+        sync: false
+      # Secreto que pg_cron de Supabase envía en X-Cron-Secret
+      - key: CRON_SECRET
+        generateValue: true
+      # Resend sin dominio propio: solo envía desde onboarding@resend.dev
+      - key: RESEND_API_KEY
+        sync: false
+      - key: DEFAULT_FROM_EMAIL
+        value: RM Shop <onboarding@resend.dev>
+      # Gemini
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_TIMEOUT_SECONDS
+        value: "30"
+      # Supabase Storage (Storage > S3 Connection)
+      - key: SUPABASE_S3_BUCKET
+        value: products
+      - key: SUPABASE_S3_ENDPOINT
+        sync: false
+      - key: SUPABASE_S3_REGION
+        sync: false
+      - key: SUPABASE_S3_ACCESS_KEY_ID
+        sync: false
+      - key: SUPABASE_S3_SECRET_ACCESS_KEY
+        sync: false
+      - key: SUPABASE_PUBLIC_MEDIA_DOMAIN
+        sync: false

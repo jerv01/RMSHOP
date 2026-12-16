@@ -22,7 +22,7 @@ class Migration(migrations.Migration):
             name="on_sale",
             field=models.BooleanField(
                 default=False,
-                help_text="Controla manualmente si la prenda se muestra en oferta (HU-6, HU-7).",
+                help_text="Controla manualmente si la prenda se muestra en oferta.",
             ),
         ),
         migrations.RunPython(backfill_on_sale, migrations.RunPython.noop),

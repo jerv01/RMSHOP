@@ -201,7 +201,7 @@ class TestListCustomerOrdersSelector:
 
 @pytest.mark.django_db
 class TestGetCustomerOrderSelector:
-    """Pruebas unitarias para el selector get_customer_order_by_number (HU-30)."""
+    """Pruebas unitarias para el selector get_customer_order_by_number."""
 
     def test_returns_order_belonging_to_authenticated_customer(
         self,
@@ -280,7 +280,7 @@ class TestGetCustomerOrderSelector:
 
 @pytest.mark.django_db
 class TestListOrderStatusHistorySelector:
-    """Pruebas unitarias del selector list_order_status_history (HU-31)."""
+    """Pruebas unitarias del selector list_order_status_history."""
 
     def _create_order_with_initial_history(
         self,
@@ -307,12 +307,12 @@ class TestListOrderStatusHistorySelector:
 
     def test_returns_chronological_history_for_owner(self):
         user = User.objects.create(
-            clerk_user_id="user_sel_hu31_owner",
-            email="sel_hu31_owner@example.com",
+            clerk_user_id="user_sel_owner",
+            email="sel_owner@example.com",
         )
         admin = User.objects.create(
-            clerk_user_id="user_sel_hu31_admin",
-            email="sel_hu31_admin@example.com",
+            clerk_user_id="user_sel_admin",
+            email="sel_admin@example.com",
         )
         order = self._create_order_with_initial_history(user=user)
 
@@ -359,8 +359,8 @@ class TestListOrderStatusHistorySelector:
 
     def test_tie_breaking_by_id_when_created_at_is_identical(self):
         user = User.objects.create(
-            clerk_user_id="user_sel_hu31_tie",
-            email="sel_hu31_tie@example.com",
+            clerk_user_id="user_sel_tie",
+            email="sel_tie@example.com",
         )
         order = self._create_order_with_initial_history(
             user=user,
@@ -393,12 +393,12 @@ class TestListOrderStatusHistorySelector:
 
     def test_raises_does_not_exist_for_other_customers_order(self):
         owner = User.objects.create(
-            clerk_user_id="user_sel_hu31_owner2",
-            email="sel_hu31_owner2@example.com",
+            clerk_user_id="user_sel_owner2",
+            email="sel_owner2@example.com",
         )
         intruder = User.objects.create(
-            clerk_user_id="user_sel_hu31_intruder",
-            email="sel_hu31_intruder@example.com",
+            clerk_user_id="user_sel_intruder",
+            email="sel_intruder@example.com",
         )
         order = self._create_order_with_initial_history(
             user=owner,
@@ -413,8 +413,8 @@ class TestListOrderStatusHistorySelector:
 
     def test_raises_does_not_exist_for_unknown_order_number(self):
         user = User.objects.create(
-            clerk_user_id="user_sel_hu31_unknown",
-            email="sel_hu31_unknown@example.com",
+            clerk_user_id="user_sel_unknown",
+            email="sel_unknown@example.com",
         )
 
         with pytest.raises(Order.DoesNotExist):
@@ -425,8 +425,8 @@ class TestListOrderStatusHistorySelector:
 
     def test_requires_keyword_only_arguments(self):
         user = User.objects.create(
-            clerk_user_id="user_sel_hu31_kw",
-            email="sel_hu31_kw@example.com",
+            clerk_user_id="user_sel_kw",
+            email="sel_kw@example.com",
         )
 
         with pytest.raises(TypeError):
@@ -434,8 +434,8 @@ class TestListOrderStatusHistorySelector:
 
     def test_executes_in_two_queries(self, django_assert_num_queries):
         user = User.objects.create(
-            clerk_user_id="user_sel_hu31_perf",
-            email="sel_hu31_perf@example.com",
+            clerk_user_id="user_sel_perf",
+            email="sel_perf@example.com",
         )
         order = self._create_order_with_initial_history(
             user=user,
@@ -459,17 +459,17 @@ class TestListOrderStatusHistorySelector:
 
 @pytest.mark.django_db
 class TestListAdminOrdersSelector:
-    """Pruebas unitarias del selector list_admin_orders (HU-39)."""
+    """Pruebas unitarias del selector list_admin_orders."""
 
     def test_lists_all_orders_from_multiple_customers_ordered_by_newest_first(self):
         user_a = User.objects.create(
-            clerk_user_id="user_hu39_sel_a",
+            clerk_user_id="user_sel_a",
             email="a@rmshop.co",
             first_name="Ana",
             last_name="Pérez",
         )
         user_b = User.objects.create(
-            clerk_user_id="user_hu39_sel_b",
+            clerk_user_id="user_sel_b",
             email="b@rmshop.co",
             first_name="Bruno",
             last_name="Díaz",
@@ -495,7 +495,7 @@ class TestListAdminOrdersSelector:
 
     def test_filters_orders_by_valid_status_and_strips_whitespace(self):
         user = User.objects.create(
-            clerk_user_id="user_hu39_sel_filter",
+            clerk_user_id="user_sel_filter",
             email="filter@rmshop.co",
         )
         _make_order(
@@ -525,7 +525,7 @@ class TestListAdminOrdersSelector:
     ):
         for idx in range(3):
             user = User.objects.create(
-                clerk_user_id=f"user_hu39_sel_q_{idx}",
+                clerk_user_id=f"user_sel_q_{idx}",
                 email=f"q{idx}@rmshop.co",
                 first_name=f"Nombre{idx}",
             )
@@ -552,22 +552,22 @@ class TestGetAdminOrderSelector:
         django_assert_num_queries: Any,
     ) -> None:
         customer = User.objects.create(
-            clerk_user_id="user_hu40_sel_cust",
-            email="hu40.selector@example.com",
+            clerk_user_id="user_sel_cust",
+            email="t40.selector@example.com",
             first_name="Laura",
             last_name="Gómez",
         )
         admin = User.objects.create(
-            clerk_user_id="user_hu40_sel_admin",
-            email="admin.hu40@example.com",
+            clerk_user_id="user_sel_admin",
+            email="admin.t40@example.com",
             first_name="Admin",
             last_name="RM",
         )
-        category = Category.objects.create(name="Camisetas HU40", slug="camisetas-hu40-sel")
+        category = Category.objects.create(name="Camisetas T40", slug="camisetas-t40-sel")
         product = Product.objects.create(
             category=category,
             name="Camiseta Oversize RM",
-            slug="camiseta-oversize-rm-hu40-sel",
+            slug="camiseta-oversize-rm-t40-sel",
             description="Algodón peruano",
             price=Decimal("85000.00"),
             material="Algodón",
@@ -587,7 +587,7 @@ class TestGetAdminOrderSelector:
 
         order = Order.objects.create(
             user=customer,
-            order_number="RM-HU40-SEL-0001",
+            order_number="RM-T40-SEL-0001",
             status=OrderStatus.IN_PREPARATION,
             subtotal=Decimal("255000.00"),
             shipping_cost=Decimal("12000.00"),
@@ -650,7 +650,7 @@ class TestGetAdminOrderSelector:
             fetched_history = list(fetched.status_history.all())
 
         assert fetched.id == order.id
-        assert customer_email == "hu40.selector@example.com"
+        assert customer_email == "t40.selector@example.com"
         assert [item.id for item in fetched_items] == [item_first.id, item_second.id]
         assert [entry.id for entry in fetched_history] == [h1.id, h2.id, h3.id]
 

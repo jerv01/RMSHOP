@@ -154,7 +154,7 @@ class ProductVariantBulkCreateSerializer(serializers.Serializer):
 
 
 class PublicProductVariantSerializer(serializers.ModelSerializer):
-    """Variante de producto para catálogo público con stock disponible en tiempo real (HU-17)."""
+    """Variante de producto para catálogo público con stock disponible en tiempo real."""
 
     stock_quantity = serializers.SerializerMethodField()
     available_quantity = serializers.SerializerMethodField()
@@ -195,7 +195,7 @@ class PublicProductVariantSerializer(serializers.ModelSerializer):
 
 
 class PublicProductSerializer(serializers.ModelSerializer):
-    """Producto publicado para el catálogo público y su ficha de detalle (HU-1, HU-2, HU-3)."""
+    """Producto publicado para el catálogo público y su ficha de detalle."""
 
     category = CategorySerializer(read_only=True)
     images = ProductImageSerializer(many=True, read_only=True)
@@ -226,12 +226,12 @@ class PublicProductSerializer(serializers.ModelSerializer):
 
     @extend_schema_field(serializers.BooleanField())
     def get_on_sale(self, obj: Product) -> bool:
-        """Oferta efectiva: `on_sale` activo y `previous_price > price` (HU-6)."""
+        """Oferta efectiva: `on_sale` activo y `previous_price > price`."""
         return obj.has_active_offer
 
     @extend_schema_field(serializers.DecimalField(max_digits=12, decimal_places=0, allow_null=True))
     def get_previous_price(self, obj: Product) -> str | None:
-        """Solo se expone el precio anterior cuando la oferta está activa (AC-HU-6-2, AC-HU-6-3)."""
+        """Solo se expone el precio anterior cuando la oferta está activa."""
         if not obj.has_active_offer:
             return None
         return str(obj.previous_price.quantize(Decimal("1")))

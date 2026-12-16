@@ -1,4 +1,4 @@
-"""HU-46 a HU-49: correos transaccionales de los pedidos."""
+"""Correos transaccionales de los pedidos."""
 
 import hashlib
 import hmac
@@ -94,10 +94,10 @@ def paying_order(customer_api, pending_order, mp):
     return pending_order
 
 
-# HU-46: pedido creado ------------------------------------------------------------------------
+# Pedido creado ------------------------------------------------------------------------
 
 
-def test_ac_hu_46_1_and_3_checkout_sends_summary_with_every_item(
+def test_checkout_sends_summary_with_every_item(
     commit, customer, customer_api, cart_with_item, variant, checkout_data
 ):
     other = ProductVariant.objects.create(
@@ -127,7 +127,7 @@ def test_ac_hu_46_1_and_3_checkout_sends_summary_with_every_item(
     assert "Blanco · Talla L" in html and "$ 155.000" in html
 
 
-def test_ac_hu_46_failed_checkout_sends_nothing(commit, customer_api, checkout_data):
+def test_failed_checkout_sends_nothing(commit, customer_api, checkout_data):
     with commit():
         response = customer_api.post("/api/v1/checkout", checkout_data, format="json")
 
@@ -136,7 +136,7 @@ def test_ac_hu_46_failed_checkout_sends_nothing(commit, customer_api, checkout_d
     assert not NotificationLog.objects.exists()
 
 
-def test_ac_hu_46_2_send_failure_keeps_order_and_is_retried(
+def test_send_failure_keeps_order_and_is_retried(
     commit, customer_api, cart_with_item, checkout_data, failing_send
 ):
     with commit():
@@ -156,10 +156,10 @@ def test_ac_hu_46_2_send_failure_keeps_order_and_is_retried(
     assert _subjects() == [f"Recibimos tu pedido {response.json()['order_number']}"]
 
 
-# HU-47: resultado del pago -------------------------------------------------------------------
+# Resultado del pago -------------------------------------------------------------------
 
 
-def test_ac_hu_47_1_and_3_repeated_approval_sends_one_email(commit, paying_order, mp):
+def test_repeated_approval_sends_one_email(commit, paying_order, mp):
     mp.get("/v1/orders/ORD01TEST").respond(200, json=mp_order("processed", "accredited"))
 
     with commit():
@@ -176,9 +176,7 @@ def test_ac_hu_47_1_and_3_repeated_approval_sends_one_email(commit, paying_order
         assert secret not in mail.outbox[0].alternatives[0][0]
 
 
-def test_ac_hu_47_2_rejection_sends_a_single_rejection_and_cancellation_email(
-    commit, paying_order, mp
-):
+def test_rejection_sends_a_single_rejection_and_cancellation_email(commit, paying_order, mp):
     mp.get("/v1/orders/ORD01TEST").respond(200, json=mp_order("failed", "rejected_by_issuer"))
 
     with commit():
@@ -190,11 +188,11 @@ def test_ac_hu_47_2_rejection_sends_a_single_rejection_and_cancellation_email(
     body = mail.outbox[0].body
     assert "fue rechazado, por eso el pedido fue cancelado" in body
     assert "Estado: Pago rechazado · Cancelado" in body
-    # El cambio Pago rechazado -> Cancelado no genera un segundo correo (AC-HU-49-2).
+    # El cambio Pago rechazado -> Cancelado no genera un segundo correo.
     assert not NotificationLog.objects.filter(event=E.ORDER_CANCELLED).exists()
 
 
-# HU-48: en preparación, enviado y entregado --------------------------------------------------
+# En preparación, enviado y entregado --------------------------------------------------
 
 
 def _approve(order):
@@ -202,9 +200,7 @@ def _approve(order):
     mail.outbox.clear()
 
 
-def test_ac_hu_48_1_and_3_admin_changes_send_one_email_each_in_order(
-    commit, admin_api, pending_order
-):
+def test_admin_changes_send_one_email_each_in_order(commit, admin_api, pending_order):
     _approve(pending_order)
     url = f"/api/v1/admin/orders/{pending_order.order_number}/status"
 
@@ -223,9 +219,7 @@ def test_ac_hu_48_1_and_3_admin_changes_send_one_email_each_in_order(
     assert "Estado: Enviado" in mail.outbox[1].body
 
 
-def test_ac_hu_48_2_send_failure_keeps_status_and_is_retried(
-    commit, admin_api, pending_order, failing_send
-):
+def test_send_failure_keeps_status_and_is_retried(commit, admin_api, pending_order, failing_send):
     _approve(pending_order)
 
     with commit():
@@ -263,10 +257,10 @@ def test_late_retry_shows_the_status_of_its_event_not_the_current_one(
     assert "Estado: En preparación" in preparation.body
 
 
-# HU-49: cualquier cambio de estado -----------------------------------------------------------
+# Cualquier cambio de estado -----------------------------------------------------------
 
 
-def test_ac_hu_49_3_timeout_cancellation_sends_cancellation_email(commit, pending_order, mp):
+def test_timeout_cancellation_sends_cancellation_email(commit, pending_order, mp):
     pending_order.payment_expires_at = timezone.now() - timedelta(seconds=1)
     pending_order.save(update_fields=["payment_expires_at"])
 
@@ -287,7 +281,7 @@ def test_customer_cancellation_sends_its_own_message(commit, customer_api, pendi
     assert "Cancelaste tu pedido" in mail.outbox[0].body
 
 
-def test_ac_hu_49_1_and_2_each_change_sends_at_most_one_email(commit, customer, cart_with_item):
+def test_each_change_sends_at_most_one_email(commit, customer, cart_with_item):
     from apps.orders.services import create_order_from_cart
 
     with commit():

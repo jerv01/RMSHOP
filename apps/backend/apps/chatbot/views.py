@@ -12,7 +12,7 @@ from apps.users.permissions import IsCustomer
 
 
 class ChatMessageView(APIView):
-    """Envía un mensaje al asistente de RM Shop (HU-50 a HU-54).
+    """Envía un mensaje al asistente de RM Shop.
 
     Requiere sesión: sin token o con la sesión vencida responde 401.
     """
@@ -46,7 +46,7 @@ class ChatMessageView(APIView):
 
 
 class ChatUsageView(APIView):
-    """Uso del chatbot del cliente en el día (HU-51)."""
+    """Uso del chatbot del cliente en el día."""
 
     permission_classes = [IsCustomer]
 

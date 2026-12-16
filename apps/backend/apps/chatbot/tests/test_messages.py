@@ -1,4 +1,4 @@
-"""HU-50 y HU-52: conversación y consultas de disponibilidad con datos reales."""
+"""Conversación y consultas de disponibilidad con datos reales."""
 
 import json
 
@@ -15,7 +15,7 @@ def _tool_response(fake_gemini, call_index: int) -> dict:
 
 @pytest.mark.django_db
 def test_customer_with_session_gets_reply(api_client, verify_token, fake_gemini):
-    """AC-HU-50-1: con sesión, escribe y recibe respuesta."""
+    """Con sesión, escribe y recibe respuesta."""
     fake_gemini.queue(text_turn("¡Hola! ¿Qué prenda de RM Shop buscas?"))
 
     response = api_client.post(URL, {"message": "Hola"}, format="json", **AUTH)
@@ -33,7 +33,7 @@ def test_customer_with_session_gets_reply(api_client, verify_token, fake_gemini)
 def test_variant_with_stock_is_confirmed_with_real_data(
     api_client, verify_token, fake_gemini, catalog
 ):
-    """AC-HU-52-1: la variante con stock se confirma y se ofrece como tarjeta."""
+    """La variante con stock se confirma y se ofrece como tarjeta."""
     fake_gemini.queue(
         call_turn("get_availability", product="buzo", color="negro", size="M"),
         text_turn("Sí, el Buzo Oversize RM negro en talla M está disponible (3 unidades)."),
@@ -70,7 +70,7 @@ def test_variant_with_stock_is_confirmed_with_real_data(
 
 @pytest.mark.django_db
 def test_sold_out_variant_is_reported_as_agotada(api_client, verify_token, fake_gemini, catalog):
-    """AC-HU-52-2: la variante agotada se informa como agotada."""
+    """La variante agotada se informa como agotada."""
     fake_gemini.queue(
         call_turn("get_availability", product="buzo", color="negro", size="L"),
         text_turn("El Buzo Oversize RM negro talla L está agotado."),
@@ -104,7 +104,7 @@ def test_reserved_stock_is_discounted(api_client, verify_token, fake_gemini, cat
 
 @pytest.mark.django_db
 def test_unknown_product_is_not_invented(api_client, verify_token, fake_gemini, catalog):
-    """AC-HU-52-3: un producto inexistente no se inventa y no aparece ninguna tarjeta."""
+    """Un producto inexistente no se inventa y no aparece ninguna tarjeta."""
     fake_gemini.queue(
         call_turn("get_availability", product="zapatos de tacón"),
         text_turn("No encuentro ese producto en el catálogo de RM Shop."),
@@ -144,7 +144,7 @@ def test_history_is_sent_to_the_model(api_client, verify_token, fake_gemini):
 
 @pytest.mark.django_db
 def test_unknown_tool_is_not_executed(api_client, verify_token, fake_gemini):
-    # No existe ninguna herramienta de cobro: el chatbot nunca procesa pagos (HU-54).
+    # No existe ninguna herramienta de cobro: el chatbot nunca procesa pagos.
     fake_gemini.queue(call_turn("process_payment", amount=1), text_turn("Listo."))
 
     api_client.post(URL, {"message": "Cóbrame"}, format="json", **AUTH)

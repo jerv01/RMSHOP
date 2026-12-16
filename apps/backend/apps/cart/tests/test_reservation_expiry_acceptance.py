@@ -28,8 +28,8 @@ PUBLIC_PRODUCTS_URL = "/api/v1/products"
 @pytest.fixture
 def client_a_user(db):
     return User.objects.create(
-        clerk_user_id="clerk_hu18_a",
-        email="hu18_a@rmshop.co",
+        clerk_user_id="clerk_a",
+        email="t18_a@rmshop.co",
         first_name="Cliente",
         last_name="A",
     )
@@ -38,8 +38,8 @@ def client_a_user(db):
 @pytest.fixture
 def client_b_user(db):
     return User.objects.create(
-        clerk_user_id="clerk_hu18_b",
-        email="hu18_b@rmshop.co",
+        clerk_user_id="clerk_b",
+        email="t18_b@rmshop.co",
         first_name="Cliente",
         last_name="B",
     )
@@ -78,8 +78,8 @@ def single_stock_product(db):
             slug="camisetas-tops",
         )
     prod = Product.objects.create(
-        name="Camiseta Colección HU18",
-        slug="camiseta-coleccion-hu18",
+        name="Camiseta Colección T18",
+        slug="camiseta-coleccion-t18",
         description="Prenda exclusiva de edición limitada.",
         price=Decimal("110000"),
         material="100% Algodón",
@@ -96,14 +96,14 @@ def single_stock_product(db):
 
 
 # ---------------------------------------------------------------------------
-# AC-HU-18-1: Camino Feliz
+# Camino Feliz
 # Dada una reserva de 15 minutos sin checkout, cuando vence,
 # entonces el stock queda disponible para otros.
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.django_db
-def test_ac_hu_18_1_expired_reservation_automatically_frees_stock_for_others(
+def test_expired_reservation_automatically_frees_stock_for_others(
     client_a_api, client_b_api, single_stock_product
 ):
     product, variant = single_stock_product
@@ -159,16 +159,14 @@ def test_ac_hu_18_1_expired_reservation_automatically_frees_stock_for_others(
 
 
 # ---------------------------------------------------------------------------
-# AC-HU-18-2: Alternativo / Error
+# Alternativo / Error
 # Dado un cliente que intenta pagar un ítem expirado, cuando avanza al checkout,
 # entonces se le informa y se verifica de nuevo el stock.
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.django_db
-def test_ac_hu_18_2_checkout_with_expired_item_aborts_and_reports_status(
-    client_a_user, single_stock_product
-):
+def test_checkout_with_expired_item_aborts_and_reports_status(client_a_user, single_stock_product):
     product, variant = single_stock_product
 
     # Cliente A reserva la unidad
@@ -194,14 +192,14 @@ def test_ac_hu_18_2_checkout_with_expired_item_aborts_and_reports_status(
 
 
 # ---------------------------------------------------------------------------
-# AC-HU-18-3: Caso Límite
+# Caso Límite
 # Dado un cliente que paga justo al vencer la reserva, cuando coinciden
 # ambos eventos, entonces prevalece uno solo y el sistema no genera sobreventa. [SUPUESTO]
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.django_db(transaction=True)
-def test_ac_hu_18_3_checkout_and_expiration_race_condition_zero_overselling(
+def test_checkout_and_expiration_race_condition_zero_overselling(
     client_a_user, client_b_user, single_stock_product
 ):
     """Prueba de concurrencia límite: coincidencia simultánea entre checkout de A

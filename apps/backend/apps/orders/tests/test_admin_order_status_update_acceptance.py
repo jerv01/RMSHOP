@@ -24,8 +24,8 @@ def api_client():
 @pytest.fixture
 def admin_user():
     return User.objects.create(
-        clerk_user_id="user_hu41_admin",
-        email="admin.hu41@rmshop.co",
+        clerk_user_id="user_admin",
+        email="admin.t41@rmshop.co",
         first_name="Laura",
         last_name="Admin",
     )
@@ -34,8 +34,8 @@ def admin_user():
 @pytest.fixture
 def customer_user():
     return User.objects.create(
-        clerk_user_id="user_hu41_customer",
-        email="cliente.hu41@rmshop.co",
+        clerk_user_id="user_customer",
+        email="cliente.t41@rmshop.co",
         first_name="Carlos",
         last_name="Cliente",
     )
@@ -87,11 +87,11 @@ def _create_order(*, user: User, order_number: str, status: str) -> Order:
     return order
 
 
-def test_ac_hu41_1_admin_moves_approved_order_to_in_preparation_and_customer_sees_it(
+def test_admin_moves_approved_order_to_in_preparation_and_customer_sees_it(
     api_client, admin_user, customer_user
 ):
     """
-    AC-HU-41-1: Dado un pedido con pago aprobado, cuando el administrador cambia
+    Dado un pedido con pago aprobado, cuando el administrador cambia
     su estado a "En preparación", el sistema actualiza el estado, registra quién y
     cuándo hizo el cambio, y el cliente visualiza el nuevo estado en su historial
     en menos de 5 segundos.
@@ -221,9 +221,7 @@ def test_owner_creation_and_voluntary_cancellation_keep_customer_origin(api_clie
     assert all(entry.changed_by_id == customer_user.id for entry in order.status_history.all())
 
 
-def test_ac_hu41_1_full_manual_progression_and_no_trailing_slash(
-    api_client, admin_user, customer_user
-):
+def test_full_manual_progression_and_no_trailing_slash(api_client, admin_user, customer_user):
     order = _create_order(
         user=customer_user,
         order_number="RM-20260610-0002",
@@ -267,11 +265,11 @@ def test_ac_hu41_1_full_manual_progression_and_no_trailing_slash(
         OrderStatus.PAYMENT_REJECTED,
     ],
 )
-def test_ac_hu41_2_rejects_moving_pending_or_cancelled_order_to_shipped(
+def test_rejects_moving_pending_or_cancelled_order_to_shipped(
     api_client, admin_user, customer_user, initial_status
 ):
     """
-    AC-HU-41-2: Dado un pedido pendiente o cancelado, cuando el administrador intenta
+    Dado un pedido pendiente o cancelado, cuando el administrador intenta
     pasarlo a "Enviado", entonces se rechaza y no cambia el estado ni el historial.
     """
     order = _create_order(
@@ -305,11 +303,11 @@ def test_ac_hu41_2_rejects_moving_pending_or_cancelled_order_to_shipped(
         OrderStatus.DELIVERED,
     ],
 )
-def test_ac_hu41_3_delivered_order_cannot_change_to_any_other_status(
+def test_delivered_order_cannot_change_to_any_other_status(
     api_client, admin_user, customer_user, target_status
 ):
     """
-    AC-HU-41-3: Dado un pedido "Entregado", cuando se intenta cambiar su estado,
+    Dado un pedido "Entregado", cuando se intenta cambiar su estado,
     el sistema bloquea la operación sin mutar el pedido ni su historial.
     """
     order = _create_order(
@@ -345,7 +343,7 @@ def test_ac_hu41_3_delivered_order_cannot_change_to_any_other_status(
         "",
     ],
 )
-def test_hu41_rejects_non_manual_or_unknown_status_in_payload(
+def test_rejects_non_manual_or_unknown_status_in_payload(
     api_client, admin_user, customer_user, invalid_status
 ):
     order = _create_order(
@@ -378,7 +376,7 @@ def test_hu41_rejects_non_manual_or_unknown_status_in_payload(
         (OrderStatus.SHIPPED, OrderStatus.IN_PREPARATION),
     ],
 )
-def test_hu41_rejects_skipping_or_rolling_back_states(
+def test_rejects_skipping_or_rolling_back_states(
     api_client, admin_user, customer_user, current_status, target_status
 ):
     order = _create_order(
@@ -401,7 +399,7 @@ def test_hu41_rejects_skipping_or_rolling_back_states(
     assert order.status == current_status
 
 
-def test_hu41_returns_404_when_order_does_not_exist(api_client, admin_user):
+def test_returns_404_when_order_does_not_exist(api_client, admin_user):
     _auth_admin(api_client, admin_user)
 
     response = api_client.patch(
@@ -418,9 +416,7 @@ def test_hu41_returns_404_when_order_does_not_exist(api_client, admin_user):
     }
 
 
-def test_hu41_rbac_rejects_unauthenticated_invalid_token_and_customer_role(
-    api_client, customer_user
-):
+def test_rbac_rejects_unauthenticated_invalid_token_and_customer_role(api_client, customer_user):
     order = _create_order(
         user=customer_user,
         order_number="RM-20260610-0012",
@@ -463,7 +459,7 @@ def test_hu41_rbac_rejects_unauthenticated_invalid_token_and_customer_role(
     assert order.status == OrderStatus.PAYMENT_APPROVED
 
 
-def test_hu41_dispatches_hu48_notification_signal_without_breaking_on_receiver_error(
+def test_dispatches_notification_signal_without_breaking_on_receiver_error(
     api_client, admin_user, customer_user, django_capture_on_commit_callbacks
 ):
     order = _create_order(
@@ -487,7 +483,7 @@ def test_hu41_dispatches_hu48_notification_signal_without_breaking_on_receiver_e
         with django_capture_on_commit_callbacks(execute=True):
             response = api_client.patch(
                 f"/api/v1/admin/orders/{order.order_number}/status/",
-                {"status": OrderStatus.IN_PREPARATION, "note": "Disparar HU-48"},
+                {"status": OrderStatus.IN_PREPARATION, "note": "Disparar notificación"},
                 format="json",
             )
     finally:

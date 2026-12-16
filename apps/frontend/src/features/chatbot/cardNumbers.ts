@@ -1,4 +1,4 @@
-/** Detección de números de tarjeta en el chat (AC-HU-54-5). Misma regla que el backend:
+/** Detección de números de tarjeta en el chat. Misma regla que el backend:
  * 13 a 19 dígitos, con espacios o guiones opcionales, que pasan la verificación de Luhn. */
 
 const CARD_CANDIDATE = /(?<!\d)(?:\d[ -]?){12,18}\d(?!\d)/g;

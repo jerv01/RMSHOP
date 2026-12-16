@@ -38,7 +38,7 @@ def get_or_create_user_from_claims(claims: ClerkClaims) -> User:
         },
     )
     if created and claims.role != clerk_admin.ADMIN_ROLE:
-        # Si el webhook `user.created` no llegó antes, la bienvenida sale aquí (HU-43). El
+        # Si el webhook `user.created` no llegó antes, la bienvenida sale aquí. El
         # registro de `notification_log` garantiza que no se envíe dos veces.
         send_welcome_email(user)
     return user
@@ -64,7 +64,7 @@ def _user_created(data: dict) -> None:
         clerk_user_id=data["id"], defaults=_profile_from_webhook(data)
     )
     is_admin = (data.get("public_metadata") or {}).get("role") == clerk_admin.ADMIN_ROLE
-    # HU-12: las cuentas con `public_metadata.role == "admin"` llegan por invitación y no son
+    # Las cuentas con `public_metadata.role == "admin"` llegan por invitación y no son
     # clientes, así que no reciben la bienvenida. `created` no basta: si el usuario ya se creó
     # en su primera petición, el registro de `notification_log` evita el duplicado.
     if not is_admin:
@@ -110,7 +110,7 @@ def normalize_email(raw) -> str:
 
 
 def invite_administrator(*, actor: User, email: str) -> str:
-    """Invita a `email` como administrador (HU-12). Devuelve el correo normalizado.
+    """Invita a `email` como administrador. Devuelve el correo normalizado.
 
     Solo se invita a un correo sin cuenta en Clerk: nunca se asigna el rol a un usuario
     existente. Clerk copia `public_metadata.role` al usuario cuando acepta la invitación.
@@ -141,7 +141,7 @@ def invite_administrator(*, actor: User, email: str) -> str:
 
 
 def remove_administrator(*, actor: User, target_clerk_user_id: str) -> None:
-    """Elimina la cuenta de otro administrador (HU-12).
+    """Elimina la cuenta de otro administrador.
 
     Todo ocurre bajo un bloqueo consultivo de transacción: dos administradores que se eliminan
     entre sí a la vez no pueden dejar la tienda sin administradores. El registro de auditoría

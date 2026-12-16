@@ -73,7 +73,7 @@ def customer_client(db):
 
 @pytest.mark.django_db
 def test_admin_adjust_stock_increase_happy_path(admin_client, variant, admin_user):
-    """AC-HU-37-1: Dada combinación con stock 3, al sumar 2, el stock pasa a 5."""
+    """Dada combinación con stock 3, al sumar 2, el stock pasa a 5."""
     url = f"/api/v1/admin/variants/{variant.id}/stock"
     payload = {
         "delta": 2,
@@ -106,7 +106,7 @@ def test_admin_adjust_stock_increase_happy_path(admin_client, variant, admin_use
 
 @pytest.mark.django_db
 def test_admin_adjust_stock_exhausted_to_available(admin_client, variant):
-    """AC-HU-37-3: Combinación agotada (stock 0), al incrementarse queda disponible."""
+    """Combinación agotada (stock 0), al incrementarse queda disponible."""
     variant.stock_quantity = 0
     variant.save(update_fields=["stock_quantity"])
 
@@ -140,7 +140,7 @@ def test_admin_adjust_stock_negative_delta_valid(admin_client, variant):
 
 @pytest.mark.django_db
 def test_admin_adjust_stock_negative_resulting_stock_rejected(admin_client, variant):
-    """AC-HU-37-2: Cantidad que resulte en stock negativo se rechaza con validation_error."""
+    """Cantidad que resulte en stock negativo se rechaza con validation_error."""
     url = f"/api/v1/admin/variants/{variant.id}/stock"
     payload = {"delta": -5}
 
@@ -158,7 +158,7 @@ def test_admin_adjust_stock_negative_resulting_stock_rejected(admin_client, vari
 
 @pytest.mark.django_db
 def test_admin_adjust_stock_non_numeric_delta_rejected(admin_client, variant):
-    """AC-HU-37-2: Cantidad no numérica se rechaza con validation_error."""
+    """Cantidad no numérica se rechaza con validation_error."""
     url = f"/api/v1/admin/variants/{variant.id}/stock"
     payload = {"delta": "diez"}
 

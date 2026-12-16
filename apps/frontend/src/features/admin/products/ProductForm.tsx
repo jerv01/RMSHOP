@@ -30,7 +30,7 @@ export const productSchema = z
     status: z.enum(["draft", "published", "archived"]),
   })
   .superRefine((values, ctx) => {
-    // AC-HU-7-3: con la oferta activa, el precio anterior es obligatorio y mayor al vigente.
+    // Con la oferta activa, el precio anterior es obligatorio y mayor al vigente.
     if (!values.on_sale) return;
     if (!values.previous_price || Number(values.previous_price) <= Number(values.price)) {
       ctx.addIssue({ code: "custom", path: ["previous_price"], message: OFFER_PRICE_ERROR });

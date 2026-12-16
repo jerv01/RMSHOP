@@ -1,4 +1,4 @@
-"""Flujo de registro (HU-7) de punta a punta en el backend.
+"""Flujo de registro de punta a punta en el backend.
 
 Tras registrarse en Clerk, el cliente llega a la API por dos caminos: el primer `GET /me` con su
 token y el webhook `user.created`. Pueden llegar en cualquier orden y la cuenta debe ser una sola.

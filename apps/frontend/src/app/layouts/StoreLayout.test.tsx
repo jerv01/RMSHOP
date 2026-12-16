@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { env, instagramProfileUrl } from "@/shared/lib/env";
 import { StoreLayout } from "./StoreLayout";
 
+vi.mock("@clerk/react", () => ({ useUser: () => ({ user: { publicMetadata: {} } }) }));
 vi.mock("@/features/auth/SessionControls", () => ({ SessionControls: () => null }));
 vi.mock("@/features/cart/CartCounter", () => ({ CartCounter: () => null }));
 vi.mock("@/features/chatbot/ChatWidget", () => ({ ChatWidget: () => null }));
@@ -24,7 +25,7 @@ function store(path = "/") {
   );
 }
 
-describe("HU-64: configuración de Instagram", () => {
+describe("configuración de Instagram", () => {
   it.each([
     undefined,
     "",
@@ -57,7 +58,7 @@ describe("HU-64: configuración de Instagram", () => {
     "/datos-personales",
     "/pagina-inexistente",
   ])("ofrece el enlace seguro en el layout público (%s)", (path) => {
-    // Perfil oficial confirmado por la clienta para HU-64.
+    // Perfil oficial confirmado por la clienta.
     env.instagramUrl = instagramProfileUrl("https://www.instagram.com/rm_2024w/");
     store(path);
     const link = screen.getByRole("link", { name: "Instagram de RM" });

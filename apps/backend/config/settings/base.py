@@ -163,21 +163,21 @@ CLERK_WEBHOOK_SECRET = env("CLERK_WEBHOOK_SECRET", "")
 CLERK_AUTHORIZED_PARTIES = env_list("CLERK_AUTHORIZED_PARTIES")
 CLERK_JWT_KEY = env("CLERK_JWT_KEY", "")
 
-# URL pública del frontend; arma el enlace de las invitaciones de administrador (HU-12).
+# URL pública del frontend; arma el enlace de las invitaciones de administrador.
 FRONTEND_BASE_URL = env("FRONTEND_BASE_URL", "http://localhost:5173")
 
-# MercadoPago (Orders API, HU-19 a HU-21). El access token es privado y solo vive en el backend;
+# MercadoPago (Orders API). El access token es privado y solo vive en el backend;
 # si falta, solo fallan las rutas de pago (503).
 MERCADOPAGO_ACCESS_TOKEN = env("MERCADOPAGO_ACCESS_TOKEN", "")
 MERCADOPAGO_API_BASE_URL = env("MERCADOPAGO_API_BASE_URL", "https://api.mercadopago.com")
-# Menor que el límite de 5 s para iniciar el pago (NFR HU-19/HU-20).
+# Menor que el límite de 5 s para iniciar el pago.
 MERCADOPAGO_TIMEOUT_SECONDS = float(env("MERCADOPAGO_TIMEOUT_SECONDS", "4"))
 # A dónde vuelve el cliente tras pagar con PSE. MercadoPago solo acepta URLs públicas https;
 # en local usa un túnel (o cualquier https y abre /pedidos/<n> a mano).
 MERCADOPAGO_CALLBACK_BASE_URL = env("MERCADOPAGO_CALLBACK_BASE_URL", "") or FRONTEND_BASE_URL
-# Clave secreta de webhooks (panel de MercadoPago > Webhooks); valida x-signature (HU-22).
+# Clave secreta de webhooks (panel de MercadoPago > Webhooks); valida x-signature.
 MERCADOPAGO_WEBHOOK_SECRET = env("MERCADOPAGO_WEBHOOK_SECRET", "")
-# Secreto que pg_cron envía en X-Cron-Secret a /internal/run-scheduled-tasks (HU-24).
+# Secreto que pg_cron envía en X-Cron-Secret a /internal/run-scheduled-tasks.
 CRON_SECRET = env("CRON_SECRET", "")
 
 # Correo
@@ -186,12 +186,22 @@ EMAIL_PORT = int(env("EMAIL_PORT", "25"))
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", "RM Shop <no-reply@rmshop.local>")
 RESEND_API_KEY = env("RESEND_API_KEY", "")
 
-# Chatbot con Gemini (HU-50 a HU-52). Si falta la clave, solo falla el chatbot (503).
+# Supabase Storage (API compatible con S3) para las imágenes de productos en producción.
+# En local quedan vacías y se usa el disco (MEDIA_ROOT).
+SUPABASE_S3_BUCKET = env("SUPABASE_S3_BUCKET", "")
+SUPABASE_S3_ENDPOINT = env("SUPABASE_S3_ENDPOINT", "")
+SUPABASE_S3_REGION = env("SUPABASE_S3_REGION", "")
+SUPABASE_S3_ACCESS_KEY_ID = env("SUPABASE_S3_ACCESS_KEY_ID", "")
+SUPABASE_S3_SECRET_ACCESS_KEY = env("SUPABASE_S3_SECRET_ACCESS_KEY", "")
+# Dominio público de los archivos, sin https://: <ref>.supabase.co/storage/v1/object/public/<bucket>
+SUPABASE_PUBLIC_MEDIA_DOMAIN = env("SUPABASE_PUBLIC_MEDIA_DOMAIN", "")
+
+# Chatbot con Gemini. Si falta la clave, solo falla el chatbot (503).
 GEMINI_API_KEY = env("GEMINI_API_KEY", "")
 GEMINI_MODEL = env("GEMINI_MODEL", "gemini-2.5-flash")
-# Tiempo máximo de toda la respuesta, incluidas las rondas de herramientas (NFR HU-52).
+# Tiempo máximo de toda la respuesta, incluidas las rondas de herramientas.
 GEMINI_TIMEOUT_SECONDS = float(env("GEMINI_TIMEOUT_SECONDS", "30"))
-# Límite de uso por cliente y por día local (HU-51, P-13); se reinicia a medianoche.
+# Límite de uso por cliente y por día local; se reinicia a medianoche.
 CHATBOT_DAILY_LIMIT = int(env("CHATBOT_DAILY_LIMIT", "20"))
 CHATBOT_MAX_MESSAGE_CHARS = 500
 CHATBOT_MAX_HISTORY = 10

@@ -2,10 +2,10 @@ export type ChatRole = "user" | "model";
 
 /** `ok`: respuesta del asistente; `out_of_scope`: pregunta ajena a RM Shop;
  * `fallback`: respuesta vacía o con error (no descuenta del límite);
- * `sensitive_data`: el mensaje traía datos de tarjeta y no se procesó (HU-54). */
+ * `sensitive_data`: el mensaje traía datos de tarjeta y no se procesó. */
 export type ChatReplyStatus = "ok" | "out_of_scope" | "fallback" | "sensitive_data";
 
-/** Cambio del carrito ya aplicado por el asistente, con datos reales (HU-53, HU-53b, HU-54). */
+/** Cambio del carrito ya aplicado por el asistente, con datos reales. */
 export interface ChatCartAction {
   type: "add" | "update" | "remove" | "re_reserve";
   product_name: string;

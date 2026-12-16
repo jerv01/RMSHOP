@@ -91,7 +91,7 @@ export function PaymentMethodForm({
   const radioName = useId();
   const [method, setMethod] = useState<PaymentMethodCode>("debit_card");
 
-  // Campos de PSE (HU-20)
+  // Campos de PSE
   const [pseBankId, setPseBankId] = useState<string>("");
   const [entityType, setEntityType] = useState<"individual" | "association">("individual");
   const [docType, setDocType] = useState<string>("CC");

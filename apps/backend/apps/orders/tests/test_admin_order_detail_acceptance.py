@@ -25,8 +25,8 @@ def api_client() -> APIClient:
 @pytest.fixture
 def admin_user(db: Any) -> User:
     return User.objects.create(
-        clerk_user_id="user_hu40_admin",
-        email="admin.hu40@rmshop.co",
+        clerk_user_id="user_admin",
+        email="admin.t40@rmshop.co",
         first_name="Camila",
         last_name="Admin",
     )
@@ -35,8 +35,8 @@ def admin_user(db: Any) -> User:
 @pytest.fixture
 def customer_user(db: Any) -> User:
     return User.objects.create(
-        clerk_user_id="user_hu40_customer",
-        email="cliente.hu40@example.com",
+        clerk_user_id="user_customer",
+        email="cliente.t40@example.com",
         first_name="Mateo",
         last_name="Restrepo",
     )
@@ -45,8 +45,8 @@ def customer_user(db: Any) -> User:
 @pytest.fixture
 def other_customer_user(db: Any) -> User:
     return User.objects.create(
-        clerk_user_id="user_hu40_other_customer",
-        email="otro.hu40@example.com",
+        clerk_user_id="user_other_customer",
+        email="otro.t40@example.com",
         first_name="Valentina",
         last_name="Soto",
     )
@@ -57,13 +57,13 @@ def same_design_variants(
     db: Any,
 ) -> tuple[Product, ProductVariant, ProductVariant, ProductVariant]:
     category = Category.objects.create(
-        name="Colección Básica HU40",
-        slug="coleccion-basica-hu40",
+        name="Colección Básica T40",
+        slug="coleccion-basica-t40",
     )
     product = Product.objects.create(
         category=category,
         name="Camiseta Heavyweight RM",
-        slug="camiseta-heavyweight-rm-hu40",
+        slug="camiseta-heavyweight-rm-t40",
         description="Diseño minimalista en algodón de alto gramaje.",
         price=Decimal("95000.00"),
         material="Algodón 100%",
@@ -99,7 +99,7 @@ def detailed_order(
     product, variant_black_m, variant_black_l, variant_white_m = same_design_variants
     order = Order.objects.create(
         user=customer_user,
-        order_number="RM-20260720-HU40",
+        order_number="RM-20260720-T40",
         status=OrderStatus.SHIPPED,
         subtotal=Decimal("570000.00"),
         shipping_cost=Decimal("15000.00"),
@@ -184,10 +184,10 @@ def _authenticate_as_admin(api_client: APIClient, admin_user: User) -> None:
 
 
 @pytest.mark.django_db
-class TestHU40AdminOrderDetailAcceptance:
-    """Pruebas de aceptación para HU-40: Ver detalle de pedido (Admin)."""
+class TestAdminOrderDetailAcceptance:
+    """Ver detalle de pedido (Admin)."""
 
-    def test_ac_hu40_1_admin_views_complete_order_detail_and_status_history(
+    def test_admin_views_complete_order_detail_and_status_history(
         self,
         api_client: APIClient,
         admin_user: User,
@@ -221,7 +221,7 @@ class TestHU40AdminOrderDetailAcceptance:
         }
         assert set(response.data.keys()) == expected_keys
 
-        assert response.data["order_number"] == "RM-20260720-HU40"
+        assert response.data["order_number"] == "RM-20260720-T40"
         assert response.data["status"] == OrderStatus.SHIPPED
         assert response.data["status_label"] == OrderStatus.SHIPPED.label
         assert response.data["municipality"] == "Envigado"
@@ -234,7 +234,7 @@ class TestHU40AdminOrderDetailAcceptance:
 
         assert response.data["customer"] == {
             "id": customer_user.id,
-            "email": "cliente.hu40@example.com",
+            "email": "cliente.t40@example.com",
             "first_name": "Mateo",
             "last_name": "Restrepo",
             "full_name": "Mateo Restrepo",
@@ -265,7 +265,7 @@ class TestHU40AdminOrderDetailAcceptance:
         assert history[3]["is_automatic"] is True
         assert history[3]["note"] == "Despacho registrado en transportadora"
 
-    def test_ac_hu40_1_endpoint_works_without_trailing_slash(
+    def test_endpoint_works_without_trailing_slash(
         self,
         api_client: APIClient,
         admin_user: User,
@@ -278,13 +278,13 @@ class TestHU40AdminOrderDetailAcceptance:
         assert response.status_code == status.HTTP_200_OK
         assert response.data["order_number"] == detailed_order.order_number
 
-    def test_ac_hu40_1_customer_full_name_falls_back_to_email_when_names_are_blank(
+    def test_customer_full_name_falls_back_to_email_when_names_are_blank(
         self,
         api_client: APIClient,
         admin_user: User,
     ) -> None:
         nameless_customer = User.objects.create(
-            clerk_user_id="user_hu40_nameless",
+            clerk_user_id="user_nameless",
             email="sin.nombre@example.com",
             first_name="",
             last_name="",
@@ -309,7 +309,7 @@ class TestHU40AdminOrderDetailAcceptance:
         assert response.status_code == status.HTTP_200_OK
         assert response.data["customer"]["full_name"] == "sin.nombre@example.com"
 
-    def test_ac_hu40_2_nonexistent_order_returns_404_with_clear_message(
+    def test_nonexistent_order_returns_404_with_clear_message(
         self,
         api_client: APIClient,
         admin_user: User,
@@ -325,7 +325,7 @@ class TestHU40AdminOrderDetailAcceptance:
             "fields": {},
         }
 
-    def test_ac_hu40_3_multiple_variants_of_same_design_are_listed_separately(
+    def test_multiple_variants_of_same_design_are_listed_separately(
         self,
         api_client: APIClient,
         admin_user: User,
@@ -367,7 +367,7 @@ class TestHU40AdminOrderDetailAcceptance:
 
 
 @pytest.mark.django_db
-class TestHU40AdminOrderDetailSecurity:
+class TestAdminOrderDetailSecurity:
     """Pruebas de autorización y protección de datos personales en el endpoint admin."""
 
     def test_unauthenticated_request_returns_401(
@@ -422,7 +422,7 @@ class TestHU40AdminOrderDetailSecurity:
 
 
 @pytest.mark.django_db
-class TestHU40AdminOrderDetailPerformance:
+class TestAdminOrderDetailPerformance:
     """Verificación de ausencia de N+1 y tiempo de respuesta menor a 3 segundos."""
 
     def test_admin_order_detail_avoids_n_plus_1_and_responds_under_3_seconds(

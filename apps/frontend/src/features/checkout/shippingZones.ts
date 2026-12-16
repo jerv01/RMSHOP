@@ -4,7 +4,7 @@ export interface ShippingZoneOption {
   estimatedDelivery: string;
 }
 
-/** Zonas de cobertura y tarifas fijas en el Valle del Cauca (HU-25 a HU-28). */
+/** Zonas de cobertura y tarifas fijas en el Valle del Cauca. */
 export const SHIPPING_ZONES: readonly ShippingZoneOption[] = [
   { municipality: "Cali", fee: 5000, estimatedDelivery: "3 a 5 días" },
   { municipality: "Palmira", fee: 10000, estimatedDelivery: "3 a 5 días" },

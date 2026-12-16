@@ -158,8 +158,8 @@ def test_reject_records_both_states_and_restocks_once(customer, variant, cart_wi
 
 def test_update_admin_order_status_full_progression_records_admin_audit(customer, cart_with_item):
     admin = User.objects.create(
-        clerk_user_id="user_hu41_service_admin",
-        email="admin.service.hu41@example.com",
+        clerk_user_id="user_service_admin",
+        email="admin.service.t41@example.com",
         first_name="Admin",
         last_name="RM",
     )
@@ -237,7 +237,7 @@ def test_update_admin_order_status_rejects_non_manual_target_status(
     customer, cart_with_item, non_manual_status
 ):
     admin = User.objects.create(
-        clerk_user_id=f"user_hu41_non_manual_{non_manual_status}",
+        clerk_user_id=f"user_non_manual_{non_manual_status}",
         email=f"admin.{non_manual_status}@example.com",
     )
     order = _create(customer)
@@ -286,7 +286,7 @@ def test_update_admin_order_status_rejects_forbidden_transitions(
     customer, initial_status, target_status
 ):
     admin = User.objects.create(
-        clerk_user_id=f"user_hu41_trans_{initial_status}_{target_status}",
+        clerk_user_id=f"user_trans_{initial_status}_{target_status}",
         email=f"admin.{initial_status}.{target_status}@example.com",
     )
     order = Order.objects.create(
@@ -298,7 +298,7 @@ def test_update_admin_order_status_rejects_forbidden_transitions(
         total=Decimal("45000.00"),
         municipality="Cali",
         address_line="Calle 20 # 10-15",
-        recipient_name="Cliente HU41",
+        recipient_name="Cliente T41",
         phone="3001234567",
         payment_expires_at=timezone.now() + timedelta(minutes=15),
     )
@@ -320,8 +320,8 @@ def test_update_admin_order_status_emits_order_status_changed_signal_on_commit(
     customer, cart_with_item, django_capture_on_commit_callbacks
 ):
     admin = User.objects.create(
-        clerk_user_id="user_hu41_signal_admin",
-        email="admin.signal.hu41@example.com",
+        clerk_user_id="user_signal_admin",
+        email="admin.signal.t41@example.com",
     )
     order = _create(customer)
     change_order_status(order=order, to_status=OrderStatus.PAYMENT_APPROVED)

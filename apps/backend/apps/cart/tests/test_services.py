@@ -367,7 +367,7 @@ def test_add_to_cart_concurrent_threads_race_condition(product, category):
 
 
 # ============================================================================
-# HU-14: Pruebas unitarias de remove_from_cart
+# Pruebas unitarias de remove_from_cart
 # ============================================================================
 
 
@@ -395,7 +395,7 @@ def test_remove_from_cart_success(user, variant, variant2):
 
 @pytest.mark.django_db
 def test_remove_from_cart_expired_reservation(user, variant):
-    """Eliminar un ítem con reserva ya expirada procede sin errores (AC-HU-14-2)."""
+    """Eliminar un ítem con reserva ya expirada procede sin errores."""
     item, res = add_to_cart(user=user, variant_id=variant.id, quantity=2)
     res.expires_at = timezone.now() - timedelta(minutes=5)
     res.save(update_fields=["expires_at"])
@@ -459,13 +459,13 @@ def test_remove_from_cart_when_reservation_already_purged(user, variant):
 
 
 # ============================================================================
-# HU-15: Pruebas unitarias de update_cart_item_quantity
+# Pruebas unitarias de update_cart_item_quantity
 # ============================================================================
 
 
 @pytest.mark.django_db
 def test_update_cart_item_quantity_happy_path(user, variant):
-    """AC-HU-15-1: Aumentar cantidad dentro del stock disponible.
+    """Aumentar cantidad dentro del stock disponible.
 
     Actualiza ítem, reserva y totales.
     """
@@ -518,7 +518,7 @@ def test_update_cart_item_quantity_decrease(user, variant):
 
 @pytest.mark.django_db
 def test_update_cart_item_quantity_exceeds_stock(user, variant):
-    """AC-HU-15-2: Cantidad mayor a disponible lanza ApiError.
+    """Cantidad mayor a disponible lanza ApiError.
 
     Debe tener code='out_of_stock' y fields['max_available'].
     """
@@ -543,7 +543,7 @@ def test_update_cart_item_quantity_exceeds_stock(user, variant):
 
 @pytest.mark.django_db
 def test_update_cart_item_quantity_invalid_quantity(user, variant):
-    """AC-HU-15-3: Cantidad 0 o negativa lanza ValidationError y no muta el ítem."""
+    """Cantidad 0 o negativa lanza ValidationError y no muta el ítem."""
     item, _ = add_to_cart(user=user, variant_id=variant.id, quantity=2)
 
     with pytest.raises(ValidationError) as exc_info:
@@ -640,7 +640,7 @@ def test_update_cart_item_quantity_same_value_renews_expiration(user, variant):
 
 
 # ============================================================================
-# HU-17: Pruebas unitarias de convert_reservation_to_sale y convert_cart_to_sale
+# Pruebas unitarias de convert_reservation_to_sale y convert_cart_to_sale
 # ============================================================================
 
 
@@ -697,7 +697,7 @@ def test_convert_cart_to_sale_item_missing_reservation_raises_api_error(user, va
 
 
 # ============================================================================
-# HU-18: Pruebas unitarias de release_expired_reservations y re_reserve_cart_item
+# Pruebas unitarias de release_expired_reservations y re_reserve_cart_item
 # ============================================================================
 
 

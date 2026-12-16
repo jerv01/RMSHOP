@@ -31,7 +31,7 @@ class User(models.Model):
 
 
 class AdminAuditLog(models.Model):
-    """Registro de altas y bajas de administradores: quién, a quién y cuándo (HU-12)."""
+    """Registro de altas y bajas de administradores: quién, a quién y cuándo."""
 
     class Action(models.TextChoices):
         INVITED = "admin_invited", "Administrador invitado"

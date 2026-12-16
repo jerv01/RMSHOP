@@ -1,4 +1,4 @@
-"""HU-22 (pago aprobado), HU-23 (pago rechazado) y HU-24 (cancelación a los 30 minutos)."""
+"""Resultados del pago: aprobado, rechazado y cancelación a los 30 minutos."""
 
 import hashlib
 import hmac
@@ -52,10 +52,10 @@ def _history(order):
     return list(order.status_history.values_list("to_status", flat=True))
 
 
-# HU-22 -----------------------------------------------------------------------
+# Pago aprobado -------------------------------------------------------
 
 
-def test_ac_hu_22_1_and_3_confirmation_approves_once(paying_order, mp):
+def test_confirmation_approves_once(paying_order, mp):
     mp.get("/v1/orders/ORD01TEST").respond(200, json=mp_order("processed", "accredited"))
 
     first, second = _notify(), _notify()
@@ -66,7 +66,7 @@ def test_ac_hu_22_1_and_3_confirmation_approves_once(paying_order, mp):
     assert _history(paying_order).count(OrderStatus.PAYMENT_APPROVED) == 1
 
 
-def test_ac_hu_22_2_confirmation_for_cancelled_order_is_flagged(paying_order, mp):
+def test_confirmation_for_cancelled_order_is_flagged(paying_order, mp):
     paying_order.payment_expires_at = timezone.now() - timedelta(seconds=1)
     paying_order.save(update_fields=["payment_expires_at"])
     get = mp.get("/v1/orders/ORD01TEST")
@@ -97,10 +97,10 @@ def test_unknown_order_notification_is_ignored(mp):
     assert not get.called
 
 
-# HU-23 -----------------------------------------------------------------------
+# Pago rechazado ------------------------------------------------------
 
 
-def test_ac_hu_23_rejection_cancels_restocks_and_allows_new_order(
+def test_rejection_cancels_restocks_and_allows_new_order(
     paying_order, customer, variant, customer_api, checkout_data, mp
 ):
     mp.get("/v1/orders/ORD01TEST").respond(200, json=mp_order("failed", "rejected_by_issuer"))
@@ -117,14 +117,14 @@ def test_ac_hu_23_rejection_cancels_restocks_and_allows_new_order(
     variant.refresh_from_db()
     assert variant.stock_quantity == 5
 
-    # AC-HU-23-3: el reintento es un pedido nuevo con el stock disponible.
+    # El reintento es un pedido nuevo con el stock disponible.
     customer_api.post("/api/v1/cart/items", {"variant_id": variant.id, "quantity": 2})
     new_order = customer_api.post("/api/v1/checkout", checkout_data)
     assert new_order.status_code == 201
     assert new_order.json()["order_number"] != paying_order.order_number
 
 
-# HU-24 -----------------------------------------------------------------------
+# Cancelación a los 30 minutos ---------------------------------------
 
 
 def _expire(order):
@@ -132,7 +132,7 @@ def _expire(order):
     order.save(update_fields=["payment_expires_at"])
 
 
-def test_ac_hu_24_1_expired_order_is_cancelled_and_restocked_once(pending_order, variant):
+def test_expired_order_is_cancelled_and_restocked_once(pending_order, variant):
     _expire(pending_order)
 
     assert cancel_expired_orders() == 1
@@ -146,7 +146,7 @@ def test_ac_hu_24_1_expired_order_is_cancelled_and_restocked_once(pending_order,
     assert StockMovement.objects.filter(reason=reason).count() == 1
 
 
-def test_ac_hu_24_2_gateway_answer_before_timeout_prevents_cancellation(paying_order, mp):
+def test_gateway_answer_before_timeout_prevents_cancellation(paying_order, mp):
     _expire(paying_order)
     mp.get("/v1/orders/ORD01TEST").respond(200, json=mp_order("processed", "accredited"))
 

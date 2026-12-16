@@ -35,7 +35,7 @@ interface Conversation {
   cleared: boolean;
 }
 
-/** Botón flotante y ventana del asistente de RM Shop (HU-50 a HU-54). */
+/** Botón flotante y ventana del asistente de RM Shop. */
 export function ChatWidget() {
   const [open, setOpen] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
@@ -108,7 +108,7 @@ function ChatPanel({ id, onClose }: { id: string; onClose: () => void }) {
   );
 }
 
-/** AC-HU-50-2: sin sesión no hay chatbot; se invita a iniciar sesión sin salir de la página. */
+/** Sin sesión no hay chatbot; se invita a iniciar sesión sin salir de la página. */
 function SignInInvitation() {
   const { openSignIn } = useClerk();
 
@@ -178,7 +178,7 @@ function ChatConversation() {
     const message = draft.trim();
     if (!canSend) return;
 
-    // AC-HU-54-5: un número de tarjeta no sale del navegador ni queda en el historial.
+    // Un número de tarjeta no sale del navegador ni queda en el historial.
     if (containsCardNumber(message)) {
       addEntry({ role: "user", text: maskCardNumbers(message) });
       addEntry({ role: "model", text: CARD_DATA_REPLY, status: "sensitive_data" });

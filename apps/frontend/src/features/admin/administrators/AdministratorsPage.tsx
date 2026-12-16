@@ -6,7 +6,7 @@ export function AdministratorsPage() {
     <div className="space-y-8">
       <header className="border-b border-border pb-4">
         <span className="text-xs font-semibold uppercase tracking-wider text-muted">
-          Seguridad y accesos · HU-12
+          Seguridad y accesos
         </span>
         <h1 className="mt-1 text-2xl font-bold tracking-tight text-foreground">Administradores</h1>
         <p className="mt-2 max-w-2xl text-sm text-muted">

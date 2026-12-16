@@ -5,9 +5,7 @@ from django.core.exceptions import ValidationError
 from django.db import models
 
 DEFAULT_WHATSAPP_NUMBER = "573000000000"
-DEFAULT_WHATSAPP_MESSAGE = (
-    "Hola RM Shop, necesito ayuda con un cambio, garantía o devolución."
-)
+DEFAULT_WHATSAPP_MESSAGE = "Hola RM Shop, necesito ayuda con un cambio, garantía o devolución."
 
 
 def normalize_whatsapp_number(raw: str) -> str:
@@ -43,7 +41,7 @@ def build_whatsapp_url(digits: str, message: str = "") -> str:
 
 
 class LegalDocument(models.Model):
-    """Documento legal público editable desde administración (HU-55, HU-56, HU-57)."""
+    """Documento legal público editable desde administración."""
 
     class Slug(models.TextChoices):
         DATA_POLICY = "datos-personales", "Política de Tratamiento de Datos Personales"
@@ -73,7 +71,7 @@ class LegalDocument(models.Model):
 
 
 class PostSaleContact(models.Model):
-    """Configuración única (singleton) del contacto de postventa por WhatsApp (HU-58)."""
+    """Configuración única (singleton) del contacto de postventa por WhatsApp."""
 
     whatsapp_number = models.CharField(max_length=20)
     whatsapp_message = models.CharField(max_length=300, blank=True, default="")

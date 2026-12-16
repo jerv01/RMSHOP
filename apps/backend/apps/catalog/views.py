@@ -38,7 +38,7 @@ from apps.users.permissions import IsRMAdmin
 class AdminProductCreateView(APIView):
     """Lista todos los productos o crea un nuevo producto en estado borrador.
 
-    Acceso exclusivo para administradores (HU-33, HU-34).
+    Acceso exclusivo para administradores.
     """
 
     permission_classes = [IsRMAdmin]
@@ -94,7 +94,7 @@ class AdminProductCreateView(APIView):
 class AdminProductDetailView(APIView):
     """Consulta, edita o elimina lógicamente un producto del catálogo.
 
-    Acceso exclusivo para administradores (HU-34).
+    Acceso exclusivo para administradores.
     """
 
     permission_classes = [IsRMAdmin]
@@ -115,7 +115,7 @@ class AdminProductDetailView(APIView):
             "material, categoría, estado y `on_sale`). Si cambia el nombre, se actualiza "
             "el slug. `previous_price: null` limpia el precio anterior; omitirlo lo conserva. "
             "Con `on_sale=true` el estado final debe cumplir `previous_price > price`; "
-            "desactivar la oferta conserva `previous_price` (HU-7)."
+            "desactivar la oferta conserva `previous_price`."
         ),
         request=ProductUpdateSerializer,
         responses={200: ProductDetailSerializer},
@@ -172,7 +172,7 @@ class AdminProductImageListCreateView(APIView):
         description=(
             "Permite al administrador subir una foto (JPG, PNG o WebP de hasta 5 MB). "
             "El archivo se convierte automáticamente a WebP a máx 1600 px y calidad 85. "
-            "Máximo 3 imágenes por prenda (AC-HU-35-3)."
+            "Máximo 3 imágenes por prenda."
         ),
         request=ProductImageUploadSerializer,
         responses={201: ProductImageSerializer},
@@ -244,7 +244,7 @@ class AdminProductImageReorderView(APIView):
 
 
 class AdminProductVariantListCreateView(APIView):
-    """Lista o crea combinaciones de color y talla para una prenda (HU-36)."""
+    """Lista o crea combinaciones de color y talla para una prenda."""
 
     permission_classes = [IsRMAdmin]
 
@@ -327,7 +327,7 @@ class AdminProductVariantDetailView(APIView):
 
 
 class PublicCategoryListView(APIView):
-    """Lista las categorías públicas del catálogo (HU-2)."""
+    """Lista las categorías públicas del catálogo."""
 
     authentication_classes: list = []
     permission_classes = [AllowAny]
@@ -342,7 +342,7 @@ class PublicCategoryListView(APIView):
 
 
 class PublicProductListView(APIView):
-    """Lista las prendas publicadas del catálogo sin requerir sesión (HU-1, HU-2)."""
+    """Lista las prendas publicadas del catálogo sin requerir sesión."""
 
     authentication_classes: list = []
     permission_classes = [AllowAny]
@@ -360,7 +360,7 @@ class PublicProductListView(APIView):
 
 
 class PublicProductDetailView(APIView):
-    """Obtiene la ficha de detalle de una prenda publicada por su slug (HU-3)."""
+    """Obtiene la ficha de detalle de una prenda publicada por su slug."""
 
     authentication_classes: list = []
     permission_classes = [AllowAny]

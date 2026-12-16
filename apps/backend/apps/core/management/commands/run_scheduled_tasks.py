@@ -6,7 +6,7 @@ from apps.core.services import run_scheduled_tasks
 class Command(BaseCommand):
     help = (
         "Libera reservas vencidas, cancela pedidos sin pago tras 30 minutos y reintenta "
-        "correos fallidos (HU-18, HU-24, HU-46 a HU-49)."
+        "correos fallidos."
     )
 
     def handle(self, *args, **options):

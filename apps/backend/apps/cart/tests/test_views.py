@@ -105,13 +105,13 @@ def variant_blue(db, product):
 
 
 # ---------------------------------------------------------------------------
-# AC-HU-13-1: Happy path
+# Happy path
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.django_db
 def test_add_variant_to_cart_happy_path(auth_client, customer_user, variant):
-    """AC-HU-13-1: Cliente autenticado agrega variante con stock disponible.
+    """Cliente autenticado agrega variante con stock disponible.
 
     Retorna 200 con el carrito actualizado, totales calculados y reserva activa de 15 min.
     """
@@ -235,7 +235,7 @@ def test_cart_endpoints_support_without_trailing_slash(auth_client, variant):
 
 @pytest.mark.django_db
 def test_cart_item_outputs_time_remaining_seconds_and_handles_expiration(auth_client, variant):
-    """HU-17: Retorna time_remaining_seconds para cuenta regresiva precisa en frontend.
+    """Retorna time_remaining_seconds para cuenta regresiva precisa en frontend.
 
     Al agregar: entre 895 y 900 segundos (tolerancia +-5s sobre 15 min).
     Al expirar la reserva: retorna 0 segundos y is_reservation_active=False.
@@ -263,7 +263,7 @@ def test_cart_item_outputs_time_remaining_seconds_and_handles_expiration(auth_cl
 
 @pytest.mark.django_db
 def test_cart_item_outputs_reservation_status_and_message_on_expiry(auth_client, variant):
-    """HU-18: Retorna reservation_status y mensaje 'Tu reserva expiró' al vencer la reserva."""
+    """Retorna reservation_status y mensaje 'Tu reserva expiró' al vencer la reserva."""
     post_res = auth_client.post(CART_ITEMS_URL, data={"variant_id": variant.id, "quantity": 1})
     assert post_res.status_code == status.HTTP_200_OK
     item = post_res.json()["items"][0]
@@ -293,13 +293,13 @@ def test_cart_item_outputs_reservation_status_and_message_on_expiry(auth_client,
 
 
 # ---------------------------------------------------------------------------
-# AC-HU-13-2: Unauthenticated
+# Unauthenticated
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.django_db
 def test_unauthenticated_cannot_add_item(api_client, variant):
-    """AC-HU-13-2: Petición sin autenticación retorna 401 y no modifica la base de datos."""
+    """Petición sin autenticación retorna 401 y no modifica la base de datos."""
     response = api_client.post(CART_ITEMS_URL, data={"variant_id": variant.id, "quantity": 1})
 
     assert response.status_code == status.HTTP_401_UNAUTHORIZED
@@ -313,7 +313,7 @@ def test_unauthenticated_cannot_add_item(api_client, variant):
 
 @pytest.mark.django_db
 def test_unauthenticated_cannot_get_cart(api_client):
-    """AC-HU-13-2: GET a /api/v1/cart/ sin autenticación retorna 401."""
+    """GET a /api/v1/cart/ sin autenticación retorna 401."""
     response = api_client.get(CART_URL)
 
     assert response.status_code == status.HTTP_401_UNAUTHORIZED
@@ -322,13 +322,13 @@ def test_unauthenticated_cannot_get_cart(api_client):
 
 
 # ---------------------------------------------------------------------------
-# AC-HU-13-3: Out of stock
+# Out of stock
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.django_db
 def test_add_variant_out_of_stock_variant_zero_stock(auth_client, product):
-    """AC-HU-13-3: Variante con stock 0 retorna 400 con code='out_of_stock'."""
+    """Variante con stock 0 retorna 400 con code='out_of_stock'."""
     zero_variant = ProductVariant.objects.create(
         product=product,
         color="Blanco",
@@ -349,7 +349,7 @@ def test_add_variant_out_of_stock_variant_zero_stock(auth_client, product):
 def test_add_variant_out_of_stock_due_to_active_reservations(
     auth_client, other_customer_user, variant
 ):
-    """AC-HU-13-3: Si otra sesión reservó el stock disponible, retorna out_of_stock."""
+    """Si otra sesión reservó el stock disponible, retorna out_of_stock."""
     other_cart = Cart.objects.create(user=other_customer_user)
     other_item = CartItem.objects.create(
         cart=other_cart, variant=variant, quantity=variant.stock_quantity
@@ -478,13 +478,13 @@ def test_cart_privacy_and_isolation(
 
 
 # ---------------------------------------------------------------------------
-# HU-14: DELETE /api/v1/cart/items/<item_id>/
+# DELETE /api/v1/cart/items/<item_id>/
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.django_db
 def test_delete_cart_item_happy_path(auth_client, customer_user, variant, variant_blue):
-    """AC-HU-14-1: Cliente autenticado elimina un ítem de su carrito.
+    """Cliente autenticado elimina un ítem de su carrito.
 
     Retorna 200 con el carrito recalculado y la reserva de stock liberada.
     """
@@ -518,7 +518,7 @@ def test_delete_cart_item_happy_path(auth_client, customer_user, variant, varian
 
 @pytest.mark.django_db
 def test_delete_cart_item_expired_reservation(auth_client, customer_user, variant):
-    """AC-HU-14-2: Si la reserva asociada ya expiró, el ítem se elimina normalmente sin error."""
+    """Si la reserva asociada ya expiró, el ítem se elimina normalmente sin error."""
     auth_client.post(CART_ITEMS_URL, data={"variant_id": variant.id, "quantity": 1})
     item = CartItem.objects.get(cart__user=customer_user, variant=variant)
 
@@ -538,7 +538,7 @@ def test_delete_cart_item_expired_reservation(auth_client, customer_user, varian
 
 @pytest.mark.django_db
 def test_delete_cart_item_last_item(auth_client, customer_user, variant):
-    """AC-HU-14-3: Al eliminar el último ítem, el carrito queda vacío.
+    """Al eliminar el último ítem, el carrito queda vacío.
 
     total_items=0 y total_price=0.
     """
@@ -610,13 +610,13 @@ def test_delete_cart_item_supports_without_trailing_slash(auth_client, customer_
 
 
 # ---------------------------------------------------------------------------
-# HU-15: Modificar cantidad de un ítem en el carrito
+# Modificar cantidad de un ítem en el carrito
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.django_db
 def test_patch_cart_item_quantity_happy_path(auth_client, customer_user, variant):
-    """AC-HU-15-1: Cliente autenticado modifica cantidad de 1 a 2 exitosamente."""
+    """Cliente autenticado modifica cantidad de 1 a 2 exitosamente."""
     # Setup: agregar ítem con cantidad 1 (precio 50000)
     auth_client.post(CART_ITEMS_URL, data={"variant_id": variant.id, "quantity": 1})
     item = CartItem.objects.get(cart__user=customer_user, variant=variant)
@@ -646,7 +646,7 @@ def test_patch_cart_item_quantity_happy_path(auth_client, customer_user, variant
 
 @pytest.mark.django_db
 def test_patch_cart_item_quantity_exceeds_stock(auth_client, customer_user, variant):
-    """AC-HU-15-2: Modificar cantidad superando stock disponible retorna 400 out_of_stock.
+    """Modificar cantidad superando stock disponible retorna 400 out_of_stock.
 
     La cantidad previa en BD se conserva intacta y se informa max_available.
     """
@@ -677,7 +677,7 @@ def test_patch_cart_item_quantity_exceeds_stock(auth_client, customer_user, vari
 def test_patch_cart_item_quantity_invalid_zero_or_negative(
     auth_client, customer_user, variant, invalid_qty
 ):
-    """AC-HU-15-3: Enviar quantity <= 0 retorna 400 validation_error y conserva cantidad."""
+    """Enviar quantity <= 0 retorna 400 validation_error y conserva cantidad."""
     auth_client.post(CART_ITEMS_URL, data={"variant_id": variant.id, "quantity": 3})
     item = CartItem.objects.get(cart__user=customer_user, variant=variant)
 
@@ -793,7 +793,7 @@ def test_patch_cart_item_supports_without_trailing_slash(auth_client, customer_u
 
 
 # ---------------------------------------------------------------------------
-# HU-18: POST /api/v1/cart/items/<id>/re-reserve/
+# POST /api/v1/cart/items/<id>/re-reserve/
 # ---------------------------------------------------------------------------
 
 

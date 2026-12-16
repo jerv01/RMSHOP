@@ -1,4 +1,4 @@
-"""Errores de la gestión de administradores (HU-12), en el formato único de la API."""
+"""Errores de la gestión de administradores, en el formato único de la API."""
 
 from rest_framework import status
 

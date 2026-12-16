@@ -129,7 +129,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("HU-17 y HU-18: reservas del carrito", () => {
+describe("reservas del carrito", () => {
   it("comienza en 15:00 y disminuye cada segundo sin consultar cada segundo", async () => {
     await mount();
     expect(time()).toHaveTextContent("15:00");

@@ -14,7 +14,7 @@ from apps.orders.models import Order, OrderItem, OrderStatus, OrderStatusHistory
 from apps.shipping.services import get_zone_for_municipality
 from apps.users.models import User
 
-# Tiempo que el pedido espera la respuesta del pago con el stock retenido (HU-21, HU-24).
+# Tiempo que el pedido espera la respuesta del pago con el stock retenido.
 PAYMENT_WINDOW_MINUTES = 30
 
 # Transiciones permitidas. Cualquier otra se rechaza (arquitectura §5, regla de estados).
@@ -43,14 +43,14 @@ _POST_PAYMENT_STATUSES = {
     OrderStatus.DELIVERED,
 }
 
-# Estados que el administrador puede asignar manualmente (HU-41).
+# Estados que el administrador puede asignar manualmente.
 MANUAL_ADMIN_STATUSES = (
     OrderStatus.IN_PREPARATION,
     OrderStatus.SHIPPED,
     OrderStatus.DELIVERED,
 )
 
-# Señal desacoplada emitida tras confirmar la transacción de cambio de estado (HU-41 / HU-48).
+# Señal desacoplada emitida tras confirmar la transacción de cambio de estado.
 order_status_changed = Signal()
 
 
@@ -66,7 +66,7 @@ def lock_order(order: Order) -> Order:
 
 
 def _queue_status_email(*, order: Order, from_status: str, to_status: str) -> None:
-    """Registra el correo del cambio en la misma transacción (HU-46 a HU-49).
+    """Registra el correo del cambio en la misma transacción.
 
     Se envía al confirmar; si el cambio se revierte, el registro también. Un cambio genera a lo
     sumo un correo.
@@ -139,14 +139,12 @@ def create_order_from_cart(
     recipient_name: str,
     phone: str,
 ) -> Order:
-    """Crea el pedido a partir del carrito del cliente al iniciar el pago (HU-21).
-
-    Checkout mínimo provisional mientras no existan la HU de checkout ni HU-25/HU-26.
+    """Crea el pedido a partir del carrito del cliente al iniciar el pago.
 
     Reglas de negocio:
     - El carrito no puede estar vacío: ApiError(empty_cart).
     - El municipio debe tener cobertura: ApiError(municipality_not_covered).
-    - Los ítems se copian con el precio actual del producto (HU-16) y total = subtotal + envío.
+    - Los ítems se copian con el precio actual del producto y total = subtotal + envío.
     - El pedido nace en «Pendiente de Pago» con su primera entrada de historial.
     - Las reservas del carrito se convierten en venta (descuento de stock con StockMovement), así
       el stock queda retenido mientras se espera el pago. Si alguna reserva expiró,
@@ -219,7 +217,7 @@ def create_order_from_cart(
 def cancel_order(*, order: Order, changed_by: User | None = None, note: str = "") -> Order:
     """Cancela un pedido sin pago aprobado y devuelve su stock retenido exactamente una vez.
 
-    Reglas de negocio (HU-20 AC-2, base para HU-23/HU-24):
+    Reglas de negocio (base del rechazo de pago y de la cancelación por tiempo):
     - Solo desde «Pendiente de Pago» o «Pago rechazado»; si el pedido ya está cancelado no hace
       nada (idempotente), y desde otros estados lanza OrderNotCancellable(order_not_cancellable).
     - La transición se hace con el pedido bloqueado, así dos cancelaciones simultáneas no
@@ -246,7 +244,7 @@ def cancel_order(*, order: Order, changed_by: User | None = None, note: str = ""
 
 @transaction.atomic
 def cancel_customer_order(*, user: User, order_number: str, note: str = "") -> Order:
-    """Cancela un pedido del cliente autenticado antes del pago (HU-32)."""
+    """Cancela un pedido del cliente autenticado antes del pago."""
     order = (
         Order.objects.select_for_update(of=("self",))
         .filter(user=user, order_number=order_number)
@@ -272,7 +270,7 @@ def cancel_customer_order(*, user: User, order_number: str, note: str = "") -> O
 
 @transaction.atomic
 def approve_order_payment(*, order: Order, note: str = "") -> Order:
-    """Marca el pedido como «Pago aprobado» (HU-19 AC-1, HU-20 AC-1).
+    """Marca el pedido como «Pago aprobado».
 
     Idempotente: si el pedido ya está aprobado no hace nada. El stock ya se descontó al crear
     el pedido, así que no hay movimiento de inventario aquí.
@@ -285,7 +283,7 @@ def approve_order_payment(*, order: Order, note: str = "") -> Order:
 
 @transaction.atomic
 def reject_order_payment(*, order: Order, note: str = "") -> Order:
-    """Registra el rechazo del pago y cancela el pedido devolviendo el stock (HU-20 AC-2).
+    """Registra el rechazo del pago y cancela el pedido devolviendo el stock.
 
     Queda «Pago rechazado» y luego «Cancelado» en el historial. Idempotente: si el pedido ya
     está rechazado o cancelado no se repite nada.
@@ -306,7 +304,7 @@ def update_admin_order_status(
     to_status: str,
     note: str = "",
 ) -> Order:
-    """Actualiza manualmente el estado de un pedido desde el panel administrativo (HU-41)."""
+    """Actualiza manualmente el estado de un pedido desde el panel administrativo."""
     if to_status not in MANUAL_ADMIN_STATUSES:
         raise ApiError(
             detail=(
