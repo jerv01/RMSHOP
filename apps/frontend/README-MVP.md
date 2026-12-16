@@ -28,7 +28,6 @@ La búsqueda por ID permite recuperar productos después de recargar. La lista *
 - **Listado administrativo:** agregar `GET /api/v1/admin/products`, incluyendo borradores y archivados, con campos básicos y categoría. Para el MVP basta una lista pequeña; paginación no es indispensable.
 - **Categorías:** agregar un endpoint de consulta que devuelva `id`, `name` y `slug`; no depender de PKs asumidas en el cliente.
 - **Publicación:** exigir entre una y tres imágenes al pasar a `published` y evitar retirar la última foto de un producto publicado. Hoy el frontend lo restringe, pero las llamadas directas a la API pueden omitir la regla.
-- **Precio anterior:** diferenciar un campo omitido de `previous_price: null` en edición. El primero conserva el valor y el segundo debería borrarlo. Mientras tanto, el frontend permite cambiarlo pero bloquea vaciarlo cuando ya existe.
 
 ### Prioridad media / antes del despliegue
 

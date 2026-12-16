@@ -5,6 +5,7 @@ const fieldLabels: Record<string, string> = {
   description: "Descripción",
   price: "Precio",
   previous_price: "Precio anterior",
+  on_sale: "En oferta",
   material: "Material",
   category: "Categoría",
   category_id: "Categoría",

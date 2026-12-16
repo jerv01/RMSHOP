@@ -1,8 +1,9 @@
 import { useId } from "react";
 import { apiFieldErrors } from "@/shared/ui/useFieldErrors";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { formatCOP } from "@/shared/lib/formatCOP";
 import { ErrorNotice } from "@/shared/ui/Feedback";
 import { initialCategories, statusLabels } from "./config";
 import type { Product, ProductInput, ProductStatus } from "./types";
@@ -13,18 +14,33 @@ const money = z
     /^[1-9]\d{0,11}$/,
     "Ingresa un precio positivo en COP, sin decimales (máximo 12 dígitos).",
   );
-export const productSchema = z.object({
-  name: z.string().trim().min(1, "Ingresa el nombre.").max(255),
-  description: z.string().trim().min(1, "Ingresa la descripción."),
-  price: money,
-  previous_price: z.union([z.literal(""), money]),
-  material: z.string().trim().min(1, "Ingresa el material.").max(120),
-  category_id: z
-    .string()
-    .regex(/^[1-9]\d*$/, "Ingresa un ID de categoría positivo.")
-    .refine((value) => Number.isSafeInteger(Number(value)), "ID fuera de rango."),
-  status: z.enum(["draft", "published", "archived"]),
-});
+export const OFFER_PRICE_ERROR = "El precio anterior debe ser mayor al precio vigente.";
+export const productSchema = z
+  .object({
+    name: z.string().trim().min(1, "Ingresa el nombre.").max(255),
+    description: z.string().trim().min(1, "Ingresa la descripción."),
+    price: money,
+    previous_price: z.union([z.literal(""), money]),
+    on_sale: z.boolean(),
+    material: z.string().trim().min(1, "Ingresa el material.").max(120),
+    category_id: z
+      .string()
+      .regex(/^[1-9]\d*$/, "Ingresa un ID de categoría positivo.")
+      .refine((value) => Number.isSafeInteger(Number(value)), "ID fuera de rango."),
+    status: z.enum(["draft", "published", "archived"]),
+  })
+  .superRefine((values, ctx) => {
+    // AC-HU-7-3: con la oferta activa, el precio anterior es obligatorio y mayor al vigente.
+    if (!values.on_sale) return;
+    if (!values.previous_price || Number(values.previous_price) <= Number(values.price)) {
+      ctx.addIssue({ code: "custom", path: ["previous_price"], message: OFFER_PRICE_ERROR });
+    }
+  });
+
+/** Muestra un monto ingresado con separador de miles en COP, o nada si no es válido. */
+function moneyPreview(value: string | undefined): string | null {
+  return value && /^[1-9]\d{0,11}$/.test(value) ? formatCOP(Number(value)) : null;
+}
 type Values = z.infer<typeof productSchema>;
 
 export function ProductForm({
@@ -45,6 +61,7 @@ export function ProductForm({
     register,
     handleSubmit,
     setError,
+    control,
     formState: { errors, isSubmitting },
   } = useForm<Values>({
     resolver: zodResolver(productSchema),
@@ -53,19 +70,15 @@ export function ProductForm({
       description: product?.description ?? "",
       price: product?.price ?? "",
       previous_price: product?.previous_price ?? "",
+      on_sale: product?.on_sale ?? false,
       material: product?.material ?? "",
       category_id: String(product?.category.id ?? initialCategories[0].id),
       status: product?.status ?? "draft",
     },
   });
-  const hasPreviousPrice = Boolean(product?.previous_price);
+  const pricePreview = moneyPreview(useWatch({ control, name: "price" }));
+  const previousPricePreview = moneyPreview(useWatch({ control, name: "previous_price" }));
   async function submit(values: Values) {
-    if (hasPreviousPrice && !values.previous_price) {
-      setError("previous_price", {
-        message: "El precio anterior no puede quitarse todavía. Conserva o cambia su valor.",
-      });
-      return;
-    }
     if (values.status === "published" && !canPublish) {
       setError("status", {
         message:
@@ -86,7 +99,13 @@ export function ProductForm({
       price: values.price,
       material: values.material,
       category_id: Number(values.category_id),
-      ...(values.previous_price ? { previous_price: values.previous_price } : {}),
+      on_sale: values.on_sale,
+      // En edición se envía `null` para limpiar el precio anterior; al crear se omite si está vacío.
+      ...(values.previous_price
+        ? { previous_price: values.previous_price }
+        : product
+          ? { previous_price: null }
+          : {}),
       ...(product ? { status: values.status as ProductStatus } : {}),
     };
     try {
@@ -122,31 +141,48 @@ export function ProductForm({
           <textarea {...register("description")} {...accessibility("description")} rows={4} />
           {fieldError("description")}
         </label>
-        <label className="field">
-          Precio (COP)
-          <input
-            {...register("price")}
-            {...accessibility("price")}
-            inputMode="numeric"
-            placeholder="Ej. 75000"
-          />
-          {fieldError("price")}
-        </label>
-        <label className="field">
-          Precio anterior (opcional)
-          <input
-            {...register("previous_price")}
-            {...accessibility("previous_price")}
-            inputMode="numeric"
-            placeholder="Sin precio anterior"
-          />
-          {fieldError("previous_price")}
-          {hasPreviousPrice && (
-            <span className="muted text-sm">
-              Por ahora puedes cambiar este precio, pero no quitarlo.
-            </span>
-          )}
-        </label>
+        <div className="flex min-w-0 flex-col gap-1">
+          <label className="field">
+            Precio (COP)
+            <input
+              {...register("price")}
+              {...accessibility("price")}
+              inputMode="numeric"
+              placeholder="Ej. 75000"
+            />
+            {fieldError("price")}
+          </label>
+          {pricePreview && <span className="muted text-sm">{pricePreview}</span>}
+        </div>
+        <div className="flex min-w-0 flex-col gap-1">
+          <label className="field">
+            Precio anterior (opcional)
+            <input
+              {...register("previous_price")}
+              {...accessibility("previous_price")}
+              inputMode="numeric"
+              placeholder="Sin precio anterior"
+            />
+            {fieldError("previous_price")}
+          </label>
+          {previousPricePreview && <span className="muted text-sm">{previousPricePreview}</span>}
+        </div>
+        <div className="sm:col-span-2 space-y-1">
+          <label className="inline-flex min-h-11 items-center gap-3 text-sm font-medium">
+            <input
+              type="checkbox"
+              className="h-5 w-5 accent-black"
+              {...register("on_sale")}
+              {...accessibility("on_sale")}
+            />
+            En oferta
+          </label>
+          {fieldError("on_sale")}
+          <p className="muted text-sm">
+            Solo con la oferta activa la tienda muestra el precio anterior tachado; debe ser mayor
+            al precio vigente. Al desactivarla, el precio anterior se conserva.
+          </p>
+        </div>
         <label className="field">
           Material
           <input {...register("material")} {...accessibility("material")} maxLength={120} />

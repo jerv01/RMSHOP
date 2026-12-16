@@ -17,6 +17,27 @@ ALLOWED_IMAGE_FORMATS = {"JPEG", "JPG", "PNG", "WEBP"}
 
 CATALOG_RECOMMENDED_LIMIT = 30
 
+OFFER_PRICE_ERROR = "El precio anterior debe ser mayor al precio vigente para activar la oferta."
+
+
+class _Unset:
+    """Centinela para distinguir un campo omitido de un `None` explícito."""
+
+    def __repr__(self) -> str:
+        return "UNSET"
+
+
+_UNSET = _Unset()
+
+
+def _offer_is_consistent(
+    *, on_sale: bool, price: Decimal | None, previous_price: Decimal | None
+) -> bool:
+    """Con oferta activa se exige `previous_price > price` (AC-HU-7-3)."""
+    if not on_sale:
+        return True
+    return previous_price is not None and price is not None and previous_price > price
+
 
 def _generate_unique_slug(name: str) -> str:
     base_slug = slugify(name)
@@ -41,12 +62,14 @@ def create_product(
     material: str,
     category: Category | int,
     previous_price: Decimal | int | str | None = None,
+    on_sale: bool = False,
 ) -> tuple[Product, str | None]:
     """Crea un producto en estado borrador con validaciones de catálogo de RM Shop.
 
     Reglas de negocio:
     - Precio en COP positivo y sin centavos.
     - Precio anterior opcional y positivo si se suministra.
+    - Oferta desactivada por defecto; si se activa, exige `previous_price > price`.
     - Slug único generado a partir del nombre.
     - Estado inicial DRAFT.
     - Si el catálogo ya cuenta con >= 30 productos no archivados, se crea el producto
@@ -100,6 +123,16 @@ def create_product(
     if not material or not str(material).strip():
         errors.setdefault("material", []).append("El material es obligatorio.")
 
+    on_sale = bool(on_sale)
+    if (
+        "price" not in errors
+        and "previous_price" not in errors
+        and not _offer_is_consistent(
+            on_sale=on_sale, price=decimal_price, previous_price=decimal_previous_price
+        )
+    ):
+        errors.setdefault("previous_price", []).append(OFFER_PRICE_ERROR)
+
     if errors:
         raise ValidationError(errors)
 
@@ -119,6 +152,7 @@ def create_product(
         description=description.strip(),
         price=decimal_price,
         previous_price=decimal_previous_price,
+        on_sale=on_sale,
         material=material.strip(),
         category=category_instance,
         status=ProductStatus.DRAFT,
@@ -136,10 +170,16 @@ def update_product(
     price: Decimal | int | str | None = None,
     material: str | None = None,
     category: Category | int | None = None,
-    previous_price: Decimal | int | str | None = None,
+    previous_price: Decimal | int | str | None | _Unset = _UNSET,
+    on_sale: bool | None = None,
     status: str | None = None,
 ) -> Product:
-    """Actualiza los atributos de un producto existente con validaciones en COP."""
+    """Actualiza los atributos de un producto existente con validaciones en COP.
+
+    - `previous_price` omitido conserva el valor; `None` o `""` lo limpian.
+    - Desactivar `on_sale` no borra `previous_price` (AC-HU-7-2).
+    - El estado final debe cumplir `previous_price > price` si `on_sale` (AC-HU-7-3).
+    """
     product = Product.objects.select_for_update().get(pk=product_id)
     errors: dict[str, list[str]] = {}
 
@@ -155,8 +195,8 @@ def update_product(
         except ValueError, TypeError, ArithmeticError:
             errors.setdefault("price", []).append("El precio debe ser un número válido.")
 
-    if previous_price is not None:
-        if str(previous_price).strip() == "":
+    if not isinstance(previous_price, _Unset):
+        if previous_price is None or str(previous_price).strip() == "":
             product.previous_price = None
         else:
             try:
@@ -175,6 +215,20 @@ def update_product(
                 errors.setdefault("previous_price", []).append(
                     "El precio anterior debe ser un número válido."
                 )
+
+    if on_sale is not None:
+        product.on_sale = bool(on_sale)
+
+    if (
+        "price" not in errors
+        and "previous_price" not in errors
+        and not _offer_is_consistent(
+            on_sale=product.on_sale,
+            price=product.price,
+            previous_price=product.previous_price,
+        )
+    ):
+        errors.setdefault("previous_price", []).append(OFFER_PRICE_ERROR)
 
     if category is not None:
         if not isinstance(category, Category):

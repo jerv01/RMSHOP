@@ -5,7 +5,7 @@ import { useAddCartItem } from "@/features/cart/api";
 import { ApiError } from "@/shared/api/client";
 import { formatCOP } from "@/shared/lib/formatCOP";
 import { ErrorNotice, SuccessNotice } from "@/shared/ui/Feedback";
-import { hasValidDiscount, resolveCatalogImageUrl, useCatalogProductDetail } from "./api";
+import { hasActiveOffer, resolveCatalogImageUrl, useCatalogProductDetail } from "./api";
 
 export function ProductDetailPage() {
   const { isLoaded, isSignedIn } = useAuth();
@@ -77,7 +77,7 @@ export function ProductDetailPage() {
     );
   }
 
-  const discounted = hasValidDiscount(product.price, product.previous_price);
+  const discounted = hasActiveOffer(product);
   const designLabel = product.design?.trim() || `Diseño exclusivo RM · ${product.category.name}`;
   const variantInStock = (selectedVariant?.stock_quantity ?? 0) > 0;
 

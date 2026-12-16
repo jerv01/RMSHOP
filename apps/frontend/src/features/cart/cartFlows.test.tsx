@@ -28,6 +28,7 @@ const product: CatalogProduct = {
   description: "Camiseta de algodón",
   price: "75000",
   previous_price: null,
+  on_sale: false,
   material: "Algodón",
   category: { id: 1, name: "Camisetas", slug: "camisetas" },
   status: "published",
