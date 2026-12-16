@@ -15,6 +15,10 @@ dependencies = [
     "whitenoise",
     "django-anymail[resend]",
     "Pillow",
+    "drf-spectacular>=0.30.0",
+    "httpx>=0.28.1",
+    "google-genai>=3.7.0",
+    "django-storages[s3]>=1.14.6",
 ]
 
 [dependency-groups]

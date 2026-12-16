@@ -29,7 +29,12 @@ export class ApiError extends Error {
     if (typeof body === "object" && body !== null) {
       const { code, message, fields } = body as Record<string, unknown>;
       if (typeof code === "string" && typeof message === "string") {
-        return new ApiError(response.status, code, message, normalizeFields(fields));
+        return new ApiError(
+          response.status,
+          code,
+          response.status >= 500 ? "Ocurrió un error inesperado. Intenta de nuevo." : message,
+          response.status >= 500 ? {} : normalizeFields(fields),
+        );
       }
     }
     return new ApiError(
@@ -54,14 +59,19 @@ export interface RequestOptions extends Omit<RequestInit, "body"> {
   getToken?: TokenGetter;
   /** Se envía como JSON. */
   json?: unknown;
+  formData?: FormData;
 }
 
 /** Llama a `VITE_API_URL/api/v1<path>` y lanza `ApiError` si la respuesta no es exitosa. */
 export async function apiFetch<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { getToken, json, headers: extraHeaders, ...init } = options;
+  const { getToken, json, formData, headers: extraHeaders, ...init } = options;
+  if (json !== undefined && formData !== undefined) {
+    throw new Error("Envía JSON o FormData, no ambos.");
+  }
   const headers = new Headers(extraHeaders);
   headers.set("Accept", "application/json");
   if (json !== undefined) headers.set("Content-Type", "application/json");
+  if (formData !== undefined) headers.delete("Content-Type");
 
   const token = getToken ? await getToken() : null;
   if (token) headers.set("Authorization", `Bearer ${token}`);
@@ -71,7 +81,7 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
     response = await fetch(`${env.apiUrl}/api/v1${path}`, {
       ...init,
       headers,
-      body: json === undefined ? undefined : JSON.stringify(json),
+      body: formData ?? (json === undefined ? undefined : JSON.stringify(json)),
     });
   } catch {
     throw new ApiError(

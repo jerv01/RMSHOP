@@ -12,10 +12,10 @@ vi.mock("@clerk/react", () => ({
   useClerk: () => ({ signOut }),
 }));
 
-function setup() {
+function setup(showOrders?: boolean) {
   render(
     <MemoryRouter>
-      <SessionControls />
+      <SessionControls showOrders={showOrders} />
     </MemoryRouter>,
   );
 }
@@ -35,9 +35,18 @@ describe("SessionControls", () => {
     session = { isLoaded: true, isSignedIn: true };
     setup();
 
+    expect(screen.getByRole("link", { name: "Mis pedidos" })).toHaveAttribute("href", "/pedidos");
     await userEvent.click(screen.getByRole("button", { name: "Cerrar sesión" }));
 
     expect(signOut).toHaveBeenCalledOnce();
+  });
+
+  it("oculta 'Mis pedidos' pero conserva 'Cerrar sesión' con showOrders en false", () => {
+    session = { isLoaded: true, isSignedIn: true };
+    setup(false);
+
+    expect(screen.queryByRole("link", { name: "Mis pedidos" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Cerrar sesión" })).toBeInTheDocument();
   });
 
   it("no muestra nada mientras Clerk carga", () => {

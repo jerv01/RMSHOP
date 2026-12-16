@@ -2,7 +2,12 @@
 
 import logging
 
-from django.core.exceptions import PermissionDenied as DjangoPermissionDenied
+from django.core.exceptions import (
+    PermissionDenied as DjangoPermissionDenied,
+)
+from django.core.exceptions import (
+    ValidationError as DjangoValidationError,
+)
 from django.http import Http404
 from rest_framework import exceptions, status
 from rest_framework.response import Response
@@ -16,6 +21,10 @@ class ApiError(exceptions.APIException):
     status_code = status.HTTP_400_BAD_REQUEST
     default_code = "error"
     default_detail = "Ocurrió un error al procesar la solicitud."
+
+    def __init__(self, detail=None, code=None, fields: dict | None = None):
+        super().__init__(detail, code)
+        self.fields = fields or {}
 
 
 class ServiceUnavailable(ApiError):
@@ -57,6 +66,9 @@ def api_exception_handler(exc, context):
         exc = exceptions.NotFound()
     elif isinstance(exc, DjangoPermissionDenied):
         exc = exceptions.PermissionDenied()
+    elif isinstance(exc, DjangoValidationError):
+        detail = exc.message_dict if hasattr(exc, "message_dict") else exc.messages
+        exc = exceptions.ValidationError(detail=detail)
 
     if not isinstance(exc, exceptions.APIException):
         # Error inesperado: se registra con el detalle técnico y al usuario no se le muestra.
@@ -85,7 +97,9 @@ def api_exception_handler(exc, context):
         )
 
     fields = {}
-    if isinstance(exc, exceptions.ValidationError):
+    if isinstance(exc, ApiError):
+        fields = exc.fields
+    elif isinstance(exc, exceptions.ValidationError):
         detail = _stringify(exc.detail)
         fields = detail if isinstance(detail, dict) else {"non_field_errors": detail}
 

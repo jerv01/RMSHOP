@@ -1,6 +1,8 @@
 /// <reference types="vite/client" />
 
 interface ImportMetaEnv {
+  readonly VITE_RM_INSTAGRAM_URL?: string;
+  readonly VITE_MERCADOPAGO_PUBLIC_KEY?: string;
   readonly VITE_API_URL?: string;
   readonly VITE_CLERK_PUBLISHABLE_KEY?: string;
 }

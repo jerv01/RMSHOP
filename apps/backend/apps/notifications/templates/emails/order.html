@@ -1,0 +1,42 @@
+{% load money %}<!DOCTYPE html>
+<html lang="es">
+  <body style="margin:0;padding:24px;background:#f5f5f5;font-family:Arial,Helvetica,sans-serif;color:#000;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #e0e0e0;">
+      <tr>
+        <td style="background:#000;color:#fff;padding:16px 24px;font-size:18px;font-weight:bold;letter-spacing:2px;">RM SHOP</td>
+      </tr>
+      <tr>
+        <td style="padding:24px;">
+          <p style="margin:0 0 12px;">Hola, {{ name }}.</p>
+          <p style="margin:0 0 20px;line-height:1.5;">{% include "emails/_message.txt" %}</p>
+          <p style="margin:0 0 4px;"><strong>Pedido:</strong> {{ order.order_number }}</p>
+          <p style="margin:0 0 20px;"><strong>Estado:</strong> {{ status_label }}</p>
+          <table role="presentation" width="100%" cellpadding="6" cellspacing="0" style="border-collapse:collapse;font-size:14px;">
+            <thead>
+              <tr style="border-bottom:1px solid #000;text-align:left;">
+                <th>Producto</th><th>Cant.</th><th style="text-align:right;">Subtotal</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in items %}
+              <tr style="border-bottom:1px solid #e0e0e0;">
+                <td>{{ item.product_name }}<br><span style="color:#767677;">{{ item.color }} · Talla {{ item.size }}</span></td>
+                <td>{{ item.quantity }}</td>
+                <td style="text-align:right;">{{ item.subtotal|cop }}</td>
+              </tr>
+              {% endfor %}
+              <tr><td colspan="2">Subtotal</td><td style="text-align:right;">{{ order.subtotal|cop }}</td></tr>
+              <tr><td colspan="2">Envío a {{ order.municipality }}</td><td style="text-align:right;">{{ order.shipping_cost|cop }}</td></tr>
+              <tr style="font-weight:bold;"><td colspan="2">Total</td><td style="text-align:right;">{{ order.total|cop }}</td></tr>
+            </tbody>
+          </table>
+          <p style="margin:20px 0 0;font-size:14px;"><strong>Entrega:</strong> {{ order.recipient_name }}, {{ order.address_line }}, {{ order.municipality }}</p>
+          <p style="margin:24px 0;">
+            <a href="{{ order_url }}" style="display:inline-block;background:#000;color:#fff;padding:12px 20px;text-decoration:none;font-weight:bold;">Ver mi pedido</a>
+          </p>
+          <p style="margin:0;color:#767677;font-size:12px;">El equipo de RM Shop</p>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

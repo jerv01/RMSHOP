@@ -1,0 +1,19 @@
+{% load money %}{% autoescape off %}Hola, {{ name }}.
+
+{% include "emails/_message.txt" %}
+Pedido: {{ order.order_number }}
+Estado: {{ status_label }}
+
+Productos:
+{% for item in items %}- {{ item.product_name }} ({{ item.color }}, talla {{ item.size }}) x {{ item.quantity }}: {{ item.subtotal|cop }}
+{% endfor %}
+Subtotal: {{ order.subtotal|cop }}
+Envío a {{ order.municipality }}: {{ order.shipping_cost|cop }}
+Total: {{ order.total|cop }}
+
+Entrega: {{ order.recipient_name }}, {{ order.address_line }}, {{ order.municipality }}
+
+Consulta tu pedido: {{ order_url }}
+
+El equipo de RM Shop
+{% endautoescape %}
