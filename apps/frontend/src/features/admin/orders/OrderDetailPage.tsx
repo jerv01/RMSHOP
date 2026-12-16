@@ -3,6 +3,7 @@ import { AlertDialog } from "radix-ui";
 import { Link, useParams } from "react-router";
 import { formatCOP } from "@/shared/lib/formatCOP";
 import { SuccessNotice } from "@/shared/ui/Feedback";
+import { isFinalOrderStatus } from "@/features/orders/types";
 import { useAdminOrder, useUpdateAdminOrder } from "./api";
 import {
   nextOrderStatus,
@@ -91,8 +92,10 @@ function OrderDetail({ number }: { number: string }) {
               Creado: <OrderDate value={order.created_at} />
             </p>
             <p className="muted text-sm">
-              Último cambio: <OrderDate value={order.updated_at} />. Horas de Colombia.
-              Actualización automática cada 10 segundos en esta pestaña activa.
+              Último cambio: <OrderDate value={order.updated_at} />. Horas de Colombia.{" "}
+              {isFinalOrderStatus(order.status)
+                ? "El pedido está cerrado y ya no se actualiza automáticamente."
+                : "Actualización automática cada 15 segundos en esta pestaña activa."}
             </p>
             {target ? (
               <div className="space-y-3">

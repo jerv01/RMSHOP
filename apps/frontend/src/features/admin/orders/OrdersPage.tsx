@@ -53,7 +53,7 @@ export function OrdersPage() {
         </select>
       </label>
       <p className="muted text-sm">
-        Actualización automática cada 10 segundos mientras esta pestaña está activa. Horas de
+        Actualización automática cada 15 segundos mientras esta pestaña está activa. Horas de
         Colombia.
       </p>
       {missingPage ? (

@@ -3,10 +3,10 @@ import { useEffect, type ReactNode } from "react";
 import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "@/shared/api/client";
 import { useApi } from "@/shared/api/useApi";
-import type { OrderStatusCode } from "@/features/orders/types";
+import { isFinalOrderStatus, type OrderStatusCode } from "@/features/orders/types";
 import type { AdminOrderDetail, AdminOrdersPage, ManualOrderStatus } from "./types";
 
-export const ADMIN_ORDERS_INTERVAL = 10_000;
+export const ADMIN_ORDERS_INTERVAL = 15_000;
 export const ORDERS_PAGE_SIZE = 20;
 
 function useOrderAccess() {
@@ -68,9 +68,12 @@ export function useAdminOrder(number: string) {
     queryFn: ({ signal }) => api<AdminOrderDetail>(adminOrderPath(number), { signal }),
     enabled: allowed && Boolean(number) && !updating,
     retry: retryOrderQuery,
-    refetchInterval: ADMIN_ORDERS_INTERVAL,
+    // Un pedido cancelado o entregado ya no admite cambios: se deja de consultar.
+    refetchInterval: (query) =>
+      isFinalOrderStatus(query.state.data?.status) ? false : ADMIN_ORDERS_INTERVAL,
     refetchIntervalInBackground: false,
-    refetchOnWindowFocus: "always",
+    refetchOnWindowFocus: (query) =>
+      isFinalOrderStatus(query.state.data?.status) ? false : "always",
   });
   return { ...query, allowed };
 }

@@ -12,6 +12,10 @@ import type {
   PseBank,
   StartPaymentInput,
 } from "./types";
+import { isFinalOrderStatus } from "./types";
+
+/** Cada cuánto se refresca el estado de los pedidos abiertos mientras la pestaña está visible. */
+export const ORDER_REFRESH_INTERVAL = 15_000;
 
 /** Traduce cualquier código de error de checkout/pagos a un mensaje claro en español. */
 export function formatPaymentErrorMessage(error: unknown): string {
@@ -235,7 +239,11 @@ export function useCustomerOrders() {
     gcTime: 0,
     refetchOnMount: "always",
     refetchOnWindowFocus: true,
-    refetchInterval: 3_000,
+    // Si todos los pedidos están cerrados, ninguno puede cambiar: no hace falta seguir consultando.
+    refetchInterval: (query) =>
+      query.state.data?.every((order) => isFinalOrderStatus(order.status))
+        ? false
+        : ORDER_REFRESH_INTERVAL,
     refetchIntervalInBackground: false,
   });
 }
@@ -260,8 +268,10 @@ export function useCustomerOrder(orderNumber: string) {
     staleTime: 0,
     gcTime: 0,
     refetchOnMount: "always",
-    refetchOnWindowFocus: true,
-    refetchInterval: 3_000,
+    // Un pedido cancelado o entregado ya no cambia: se deja de consultar.
+    refetchOnWindowFocus: (query) => !isFinalOrderStatus(query.state.data?.status),
+    refetchInterval: (query) =>
+      isFinalOrderStatus(query.state.data?.status) ? false : ORDER_REFRESH_INTERVAL,
     refetchIntervalInBackground: false,
   });
 }

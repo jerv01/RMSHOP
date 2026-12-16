@@ -63,7 +63,7 @@ afterEach(() => {
   focusManager.setFocused(undefined);
 });
 
-it("el cliente ve cambios administrativos por GET a los 3 segundos sin POST periódicos", async () => {
+it("el cliente ve cambios administrativos por GET a los 15 segundos sin POST periódicos", async () => {
   vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
   render(
     <QueryClientProvider client={client}>
@@ -78,7 +78,7 @@ it("el cliente ve cambios administrativos por GET a los 3 segundos sin POST peri
   await waitFor(() => expect(api.mock.calls.some(([path]) => path === "/orders/RM-1")).toBe(true));
   current = { ...base, status: "in_preparation", status_label: "En preparación" };
   await act(async () => {
-    vi.advanceTimersByTime(3_000);
+    vi.advanceTimersByTime(15_000);
   });
   await screen.findByText("Estado: En preparación");
   expect(api.mock.calls.filter(([, options]) => options?.method === "POST")).toHaveLength(0);
@@ -104,7 +104,7 @@ it("un refresco manual GET actualiza el estado sin consultar pagos de un pedido 
   expect(api.mock.calls.some(([path]) => path.includes("payments/sync"))).toBe(false);
 });
 
-it("el listado del cliente consulta GET cada 3 segundos y pausa en segundo plano", async () => {
+it("el listado del cliente consulta GET cada 15 segundos y pausa en segundo plano", async () => {
   vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
   function CustomerList() {
     const { data } = useCustomerOrders();
@@ -114,13 +114,13 @@ it("el listado del cliente consulta GET cada 3 segundos y pausa en segundo plano
   await screen.findByText("payment_approved");
   current = { ...base, status: "shipped", status_label: "Enviado" };
   await act(async () => {
-    vi.advanceTimersByTime(3_000);
+    vi.advanceTimersByTime(15_000);
   });
   await screen.findByText("shipped");
   act(() => focusManager.setFocused(false));
   const calls = api.mock.calls.length;
   await act(async () => {
-    vi.advanceTimersByTime(9_000);
+    vi.advanceTimersByTime(45_000);
   });
   expect(api).toHaveBeenCalledTimes(calls);
   expect(api.mock.calls.every(([path, options]) => path === "/orders" && !options?.method)).toBe(
@@ -167,7 +167,7 @@ it("el seguimiento periódico no repite la sincronización de un pago consultado
   await screen.findByText("Pago en proceso de validación");
   for (let i = 0; i < 3; i++) {
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(3_000);
+      await vi.advanceTimersByTimeAsync(15_000);
     });
   }
   expect(api.mock.calls.filter(([path]) => path === "/orders/RM-1").length).toBeGreaterThanOrEqual(
@@ -207,11 +207,55 @@ it("un cambio administrativo refresca también el historial del cliente sin otra
     ],
   };
   await act(async () => {
-    await vi.advanceTimersByTimeAsync(3_000);
+    await vi.advanceTimersByTimeAsync(15_000);
   });
   await screen.findByText("Estado: En preparación");
   expect(screen.getByText("Preparación iniciada", { exact: false })).toBeInTheDocument();
   expect(
     api.mock.calls.some(([path]) => path.endsWith("/history") || path.includes("payments/sync")),
   ).toBe(false);
+});
+
+function CustomerDetail() {
+  const { data } = useCustomerOrder("RM-1");
+  return <p>{data?.status}</p>;
+}
+
+function CustomerListStatuses() {
+  const { data } = useCustomerOrders();
+  return <p>{data?.map((order) => order.status).join(",")}</p>;
+}
+
+it.each([
+  ["cancelled", "Cancelado"],
+  ["delivered", "Entregado"],
+] as const)("deja de consultar el detalle cuando el pedido queda %s", async (status, label) => {
+  vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+  render(<CustomerDetail />, { wrapper });
+  await screen.findByText("payment_approved");
+  current = { ...base, status, status_label: label };
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(15_000);
+  });
+  await screen.findByText(status);
+  const detailCalls = () => api.mock.calls.filter(([path]) => path === "/orders/RM-1").length;
+  const calls = detailCalls();
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(60_000);
+  });
+  act(() => focusManager.setFocused(false));
+  act(() => focusManager.setFocused(true));
+  expect(detailCalls()).toBe(calls);
+});
+
+it("el listado deja de consultar cuando todos los pedidos están cerrados", async () => {
+  vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+  current = { ...base, status: "cancelled", status_label: "Cancelado" };
+  render(<CustomerListStatuses />, { wrapper });
+  await screen.findByText("cancelled");
+  const calls = api.mock.calls.length;
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(60_000);
+  });
+  expect(api).toHaveBeenCalledTimes(calls);
 });
